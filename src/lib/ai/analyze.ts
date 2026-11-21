@@ -1,9 +1,15 @@
-import { FinishReason, GoogleGenAI } from "@google/genai";
+import { FinishReason, GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { z } from "zod";
 import { AnalysisResult, clampScore, type AnalysisResultData } from "./schema";
 import { buildUserParts, systemPromptFor, type PromptInput } from "./prompt";
 
-export const MODEL = "gemini-2.5-flash";
+// gemini-2.5-flash is closed to new projects and shuts down on 2026-12-01
+// at the earliest (requests then route to another model), so the app pins
+// its successor. Thinking level is pinned too, so a change to Google's
+// default cannot silently change behaviour. Gemini 3 models deprecate
+// temperature/top_p/top_k and reject prefilled model turns: send neither.
+export const MODEL = "gemini-3.8-flash";
+export const THINKING_LEVEL = ThinkingLevel.MEDIUM;
 
 /** Thrown when the model declines to analyze the content (safety block). */
 export class AnalysisRefusedError extends Error {
@@ -42,6 +48,15 @@ export interface AnalyzeOutput {
   result: AnalysisResultData;
   /** Model version that actually produced the response. */
   servedBy: string;
+  /** Token counts reported by the API (for cost tracking and logs). */
+  usage: TokenUsage;
+}
+
+export interface TokenUsage {
+  promptTokens: number;
+  outputTokens: number;
+  thoughtsTokens: number;
+  totalTokens: number;
 }
 
 export async function analyze(input: PromptInput): Promise<AnalyzeOutput> {
@@ -55,6 +70,7 @@ export async function analyze(input: PromptInput): Promise<AnalyzeOutput> {
       responseMimeType: "application/json",
       responseJsonSchema: RESPONSE_JSON_SCHEMA,
       maxOutputTokens: 16000,
+      thinkingConfig: { thinkingLevel: THINKING_LEVEL },
     },
   });
 
@@ -79,5 +95,11 @@ export async function analyze(input: PromptInput): Promise<AnalyzeOutput> {
   return {
     result: { ...parsed, fit_score: clampScore(parsed.fit_score) },
     servedBy: response.modelVersion ?? MODEL,
+    usage: {
+      promptTokens: response.usageMetadata?.promptTokenCount ?? 0,
+      outputTokens: response.usageMetadata?.candidatesTokenCount ?? 0,
+      thoughtsTokens: response.usageMetadata?.thoughtsTokenCount ?? 0,
+      totalTokens: response.usageMetadata?.totalTokenCount ?? 0,
+    },
   };
 }

@@ -2,7 +2,7 @@
 
 AI-powered job application tailoring. Paste a job description and your resume; get a calibrated fit score (0–100), a skills-gap analysis, your strengths with evidence, a tailored professional summary, and a ready-to-send cover letter. Every analysis is saved to your dashboard.
 
-**Stack:** Next.js (App Router) · TypeScript · Tailwind CSS · Supabase (auth, Postgres + RLS, storage) · Gemini 2.5 Flash (`@google/genai`) · Vercel
+**Stack:** Next.js (App Router) · TypeScript · Tailwind CSS · Supabase (auth, Postgres + RLS, storage) · Gemini 3.8 Flash (`@google/genai`) · Vercel
 
 ## Setup
 
@@ -144,7 +144,7 @@ Limits reset on UTC calendar months and are enforced in `/api/analyze` (HTTP 402
 
 ## How the AI analysis works
 
-`src/lib/ai/analyze.ts` makes a single `gemini-2.5-flash` call with schema-constrained JSON output (`responseJsonSchema` derived from the same Zod schema via `z.toJSONSchema`), returning all analysis fields in one response that is then Zod-validated. Two provider specifics are handled:
+`src/lib/ai/analyze.ts` makes a single `gemini-3.8-flash` call (thinking level pinned to medium; no sampling parameters, which Gemini 3 deprecates) with schema-constrained JSON output (`responseJsonSchema` derived from the same Zod schema via `z.toJSONSchema`), returning all analysis fields in one response that is then Zod-validated. Two provider specifics are handled:
 
 - **Safety blocks** — a blocked prompt (`promptFeedback.blockReason`) or blocked output (`finishReason` of `SAFETY`/`PROHIBITED_CONTENT`/`BLOCKLIST`) maps to a friendly 422 instead of crashing; the `analyses.model` column records the exact model version that answered.
 - **Timeouts** — the API route keeps `maxDuration = 300` for headroom, though Flash typically answers in seconds.

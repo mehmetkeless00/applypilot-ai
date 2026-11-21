@@ -12,6 +12,7 @@ vi.mock("@google/genai", () => ({
     PROHIBITED_CONTENT: "PROHIBITED_CONTENT",
     BLOCKLIST: "BLOCKLIST",
   },
+  ThinkingLevel: { MEDIUM: "MEDIUM" },
 }));
 
 import { analyze, AnalysisRefusedError, MODEL } from "./analyze";
@@ -79,14 +80,54 @@ describe("analyze", () => {
     expect(servedBy).toBe(MODEL);
   });
 
-  it("requests Gemini 2.5 Flash with schema-constrained JSON output", async () => {
+  it("requests Gemini 3.8 Flash with schema-constrained JSON output", async () => {
     generateMock.mockResolvedValue(mockResponse());
     await analyze(input);
     const params = generateMock.mock.calls[0][0];
-    expect(params.model).toBe("gemini-2.5-flash");
+    expect(params.model).toBe("gemini-3.8-flash");
     expect(params.config.responseMimeType).toBe("application/json");
     expect(params.config.responseJsonSchema).toBeDefined();
     expect(params.config.systemInstruction).toContain("career coach");
+  });
+
+  it("pins the thinking level to medium", async () => {
+    generateMock.mockResolvedValue(mockResponse());
+    await analyze(input);
+    const { config } = generateMock.mock.calls[0][0];
+    expect(config.thinkingConfig).toEqual({ thinkingLevel: "MEDIUM" });
+    expect(config.thinkingConfig).not.toHaveProperty("thinkingBudget");
+  });
+
+  it("sends no sampling parameters and no prefilled model turn (Gemini 3 rules)", async () => {
+    generateMock.mockResolvedValue(mockResponse());
+    await analyze(input);
+    const { config, contents } = generateMock.mock.calls[0][0];
+    for (const key of ["temperature", "topP", "topK", "candidateCount"]) {
+      expect(config).not.toHaveProperty(key);
+    }
+    expect(contents).toHaveLength(1);
+    expect(contents[0].role).toBe("user");
+  });
+
+  it("returns token usage from the response metadata", async () => {
+    generateMock.mockResolvedValue(
+      mockResponse({
+        usageMetadata: {
+          promptTokenCount: 1200,
+          candidatesTokenCount: 900,
+          thoughtsTokenCount: 400,
+          totalTokenCount: 2500,
+        },
+      }),
+    );
+    const { usage } = await analyze(input);
+    expect(usage).toEqual({ promptTokens: 1200, outputTokens: 900, thoughtsTokens: 400, totalTokens: 2500 });
+  });
+
+  it("reports zero usage when the API omits metadata", async () => {
+    generateMock.mockResolvedValue(mockResponse());
+    const { usage } = await analyze(input);
+    expect(usage).toEqual({ promptTokens: 0, outputTokens: 0, thoughtsTokens: 0, totalTokens: 0 });
   });
 
   it("instructs the model to never alter resume facts or dates", async () => {
@@ -129,10 +170,10 @@ describe("analyze", () => {
 
   it("reports the concrete model version that served the response", async () => {
     generateMock.mockResolvedValue(
-      mockResponse({ modelVersion: "gemini-2.5-flash-002" }),
+      mockResponse({ modelVersion: "gemini-3.8-flash-001" }),
     );
     const { servedBy } = await analyze(input);
-    expect(servedBy).toBe("gemini-2.5-flash-002");
+    expect(servedBy).toBe("gemini-3.8-flash-001");
   });
 
   it("throws when the response has no text", async () => {
