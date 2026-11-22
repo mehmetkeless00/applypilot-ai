@@ -17,6 +17,9 @@ import { AnalysisResult } from "./schema";
 import { sanitizeAnalysisResult } from "./sanitize";
 
 const LIVE = process.env.GEMINI_LIVE === "1";
+// Default matches the analysis routes' maxDuration (300 s): a call slower
+// than this would fail in production. Raise it to measure true latency.
+const TIMEOUT_MS = Number(process.env.GEMINI_LIVE_TIMEOUT_MS ?? 300_000);
 if (LIVE && existsSync(".env.local")) process.loadEnvFile(".env.local");
 
 // Paid-tier prices for gemini-3.8-flash, USD per 1M tokens (Google's model
@@ -82,7 +85,7 @@ describe.skipIf(!LIVE)(`live: ${MODEL}`, () => {
   const rows: string[] = [];
 
   for (const c of CASES) {
-    it(c.name, { timeout: 180_000 }, async () => {
+    it(c.name, { timeout: TIMEOUT_MS }, async () => {
       const started = Date.now();
       const { result, servedBy, usage } = await analyze(c.input);
       const seconds = (Date.now() - started) / 1000;
