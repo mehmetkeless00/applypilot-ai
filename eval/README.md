@@ -16,7 +16,7 @@ on CV–job fit. Every model change in the ML plan is judged against this.
 | `.env.local` | `GEMINI_API_KEY_EVAL`, the evaluation project's Gemini key. **Gitignored**; template in `.env.example`. |
 | `data/gemini-sample.csv` | The fixed 100-pair sample Gemini is evaluated on (E011). |
 | `cache/` | Cached model responses keyed by a hash of model + input. Makes Gemini runs reproducible and free to re-run. |
-| `scripts/` | `collect-jobs.ts` builds the snapshot, `build-pairs.ts` picks the pairs (fixed seed), `render-sheet.ts` writes blind labelling sheets, `run-heuristic.ts` / `run-gemini.ts` produce predictions, `draw-sample.py` draws the Gemini sample, `gemini-daily.sh` schedules Gemini runs, `metrics.py` computes the report. |
+| `scripts/` | `collect-jobs.ts` builds the snapshot, `build-pairs.ts` picks the pairs (fixed seed), `render-sheet.ts` writes blind labelling sheets, `run-heuristic.ts` / `run-gemini.ts` produce predictions, `draw-sample.py` draws the Gemini sample, `gemini-daily.sh` schedules Gemini runs, `metrics.py` computes the report, `threshold.py` checks the match threshold. |
 | `results/` | One dated JSON file and Markdown table per run. Never edited by hand. |
 | `LABELLING_GUIDE.md` | The 0–3 scale and rules. Read before every labelling session. |
 
@@ -236,5 +236,7 @@ and never changed after the first result is recorded.
    `python3 eval/scripts/draw-sample.py`). Gemini runs daily within the
    free-tier quota via `eval/scripts/gemini-daily.sh` (launchd; see E011).
 6. Run `python3 eval/scripts/metrics.py`; it writes
-   `results/<date>-baselines.json` and `.md`.
+   `results/<date>-baselines.json` and `.md`. Optionally run
+   `python3 eval/scripts/threshold.py` to check the score >= 50 match
+   threshold (`results/<date>-threshold.*`, E015).
 7. Record what happened in `docs/experiment-log.md`, including failures.

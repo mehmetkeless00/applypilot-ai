@@ -698,3 +698,34 @@ of a Turkish analysis looks English.
 suggestions, which applies to English output too. The E013 fit scores
 were collected before it and are not re-collected: the change concerns
 resume_suggestions, not fit_score.
+
+## E015 — Is 50 the right match threshold? (2026-12-04)
+
+**Question:** both systems call a pair a match at score ≥ 50, a cut fixed
+in advance (E010). Would another threshold agree better with the labels?
+
+**Method** (`eval/scripts/threshold.py`): F1 at every threshold from 20 to
+80 in steps of 5, on the same pairs as the E013 report. Because picking the
+best point of that curve tunes on the test pairs, the honest estimate is
+leave-one-CV-out: each CV is scored with the threshold that maximised F1 on
+all other CVs, and the pooled out-of-sample F1 is compared with the fixed
+50 (paired CV-level bootstrap, 1,000 resamples, seed 20261121).
+
+**Result** (`eval/results/2026-12-04-threshold.md`):
+
+| Pairs | F1 at 50 | F1 tuned, out of sample | Difference [95% CI] |
+|---|---|---|---|
+| Gemini, 100-pair sample | 0.77 | 0.71 | −0.06 [−0.12, −0.01] |
+| Heuristic, 100-pair sample | 0.78 | 0.75 | −0.03 [−0.07, +0.00] |
+| Heuristic, all production (429) | 0.76 | 0.79 | +0.03 [+0.00, +0.05] |
+| Heuristic, all full-text (99) | 0.69 | 0.69 | −0.00 [−0.04, +0.02] |
+
+- For Gemini, 50 is already the best point of the curve (tied with 60),
+  and tuning on the other CVs does worse out of sample: with 27 CVs to
+  tune on, the chosen threshold moves between 45 and 65 and overfits.
+- Only the heuristic on the larger production set gains, +0.03 at 55,
+  with an interval that touches zero.
+
+**Decision:** keep 50 for both systems. A tuned threshold does not
+reliably beat the fixed one on this data, and 50 matches Gemini's own
+rubric (50–74 = "solid foundation, notable gaps").
