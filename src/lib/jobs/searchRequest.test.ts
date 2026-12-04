@@ -36,7 +36,7 @@ function jsonResponse(status: number, data: unknown): Response {
 
 describe("runJobSearch", () => {
   it("invokes POST /api/jobs/search with the exact filter body", async () => {
-    const fetchImpl = vi.fn(async (_url: string, _init: RequestInit) =>
+    const fetchImpl = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(async () =>
       jsonResponse(200, { listings: [], providers: {} }),
     );
     await runJobSearch(body, FALLBACK, fetchImpl as unknown as typeof fetch);
@@ -113,7 +113,7 @@ describe("runJobSearch", () => {
   });
 
   it("sends no analysis-quota header or field — the request is search-only", async () => {
-    const fetchImpl = vi.fn(async (_url: string, _init: RequestInit) =>
+    const fetchImpl = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(async () =>
       jsonResponse(200, { listings: [], providers: {} }),
     );
     await runJobSearch(body, FALLBACK, fetchImpl as unknown as typeof fetch);
