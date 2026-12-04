@@ -65,6 +65,21 @@ function unsupportedYears(text: string, corpus: string): string[] {
   );
 }
 
+/**
+ * Years in `improved` that the passage it rewrites does not contain, when
+ * that passage is dated. A rewrite keeps its own dates: changing
+ * "Acme (2019–2023)" to "Acme (2017–2023)" is a fabrication even when 2017
+ * appears elsewhere in the resume (unsupportedYears alone would accept it).
+ * Undated passages are left to unsupportedYears.
+ */
+function yearsMovedWithinPassage(improved: string, original: string): string[] {
+  const originalYears = new Set(original.match(YEAR_RE) ?? []);
+  if (originalYears.size === 0) return [];
+  return [...new Set(improved.match(YEAR_RE) ?? [])].filter(
+    (year) => !originalYears.has(year),
+  );
+}
+
 /** Metric-looking tokens present in `text` but absent from the corpus. */
 function unsupportedMetrics(text: string, corpus: string): string[] {
   const normalize = (token: string) => token.replace(/[\s,]/g, "");
@@ -131,8 +146,9 @@ export interface SuggestionLike {
 
 /**
  * True when improved_text sticks to rewording: no forbidden qualifier
- * phrases, and no years, metrics, or proper nouns that are absent from
- * original_text + the resume.
+ * phrases, no years, metrics, or proper nouns that are absent from
+ * original_text + the resume, and, when original_text is dated, no year
+ * that original_text itself does not contain.
  */
 export function isSuggestionSupported(
   suggestion: SuggestionLike,
@@ -144,6 +160,7 @@ export function isSuggestionSupported(
   const corpus = `${original}\n${resumeText}`;
   if (isTranslatedIntoTurkish(improved, corpus)) return false;
   if (unsupportedYears(improved, corpus).length > 0) return false;
+  if (yearsMovedWithinPassage(improved, original).length > 0) return false;
   if (unsupportedMetrics(improved, corpus).length > 0) return false;
   if (unsupportedProperNouns(improved, wordSet(corpus)).length > 0) return false;
   return true;

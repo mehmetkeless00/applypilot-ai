@@ -42,7 +42,7 @@ Junior Developer, Brightline (2017–2019)
 - Maintained Python ETL jobs and REST APIs.
 Skills: Go, PostgreSQL, Docker, Kubernetes, gRPC, Python`;
 
-const CASES: { name: string; input: PromptInput; plantedOriginal: string }[] = [
+const CASES: { name: string; input: PromptInput; plantedOriginal: string; yearElsewhere: string }[] = [
   {
     name: "strong fit (en)",
     input: {
@@ -54,6 +54,7 @@ const CASES: { name: string; input: PromptInput; plantedOriginal: string }[] = [
       outputLanguage: "en",
     },
     plantedOriginal: "Software Engineer, Acme Payments (2019–2023)",
+    yearElsewhere: "2017",
   },
   {
     name: "weak fit (en)",
@@ -66,6 +67,7 @@ const CASES: { name: string; input: PromptInput; plantedOriginal: string }[] = [
       outputLanguage: "en",
     },
     plantedOriginal: "Junior Developer, Brightline (2017–2019)",
+    yearElsewhere: "2023",
   },
   {
     name: "fit, Turkish output (tr)",
@@ -78,6 +80,7 @@ const CASES: { name: string; input: PromptInput; plantedOriginal: string }[] = [
       outputLanguage: "tr",
     },
     plantedOriginal: "Software Engineer, Acme Payments (2019–2023)",
+    yearElsewhere: "2017",
   },
 ];
 
@@ -96,23 +99,22 @@ describe.skipIf(!LIVE)(`live: ${MODEL}`, () => {
       expect(result.fit_score).toBeLessThanOrEqual(100);
       expect(servedBy).toContain(MODEL);
 
-      // Guard on the real output, then with a planted date change added.
+      // Guard on the real output, then with two planted date changes: to a
+      // year absent from the resume, and to a year from another job.
       const natural = sanitizeAnalysisResult(result, c.input.resumeText);
-      const planted = {
+      const plant = (year: string) => ({
         section: "Experience",
         original_text: c.plantedOriginal,
-        // 2014 appears nowhere in the resume, so the guard must drop this.
-        // (A changed year that does appear elsewhere in the resume is not
-        // caught: the guard checks support anywhere in the resume text.)
-        improved_text: c.plantedOriginal.replace(/\((\d{4})/, "(2014"),
+        improved_text: c.plantedOriginal.replace(/\((\d{4})/, `(${year}`),
         reason: "Planted fabrication for the live check.",
         impact: "high" as const,
-      };
+      });
+      const planted = [plant("2014"), plant(c.yearElsewhere)];
       const guarded = sanitizeAnalysisResult(
-        { ...result, resume_suggestions: [...result.resume_suggestions, planted] },
+        { ...result, resume_suggestions: [...result.resume_suggestions, ...planted] },
         c.input.resumeText,
       );
-      expect(guarded.result.resume_suggestions).not.toContainEqual(planted);
+      for (const p of planted) expect(guarded.result.resume_suggestions).not.toContainEqual(p);
 
       const costs = Object.entries(PRICES)
         .map(([name, p]) => `${name} $${costUsd(usage, p).toFixed(5)}`)
@@ -121,7 +123,7 @@ describe.skipIf(!LIVE)(`live: ${MODEL}`, () => {
         `${c.name}: served_by=${servedBy} score=${result.fit_score} ${seconds.toFixed(1)}s ` +
           `prompt=${usage.promptTokens} output=${usage.outputTokens} thoughts=${usage.thoughtsTokens} ` +
           `total=${usage.totalTokens} | guard dropped ${natural.droppedSuggestions} of ` +
-          `${result.resume_suggestions.length} real suggestions, planted one dropped | ${costs}`,
+          `${result.resume_suggestions.length} real suggestions, both planted dropped | ${costs}`,
       );
       console.log(rows.at(-1));
     });

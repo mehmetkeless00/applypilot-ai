@@ -58,6 +58,37 @@ describe("isSuggestionSupported — dates", () => {
     expect(isSuggestionSupported(s, RESUME)).toBe(true);
   });
 
+  it("rejects a dated passage moved to a year found elsewhere in the resume", () => {
+    // 2023 is in the resume (another line), but not in this passage.
+    const s = suggestion(
+      "July 2025 – Present: Led migration of payment services to Go.",
+      "July 2023 – Present: Led migration of payment services to Go.",
+    );
+    expect(isSuggestionSupported(s, RESUME)).toBe(false);
+  });
+
+  it("rejects a changed start year in a range when the new year is elsewhere in the resume", () => {
+    const resume = "Acme (2019–2023): Go services.\nBrightline (2017–2019): Python ETL.";
+    const s = suggestion("Acme (2019–2023): Go services.", "Acme (2017–2023): Built Go services.");
+    expect(isSuggestionSupported(s, resume)).toBe(false);
+  });
+
+  it("keeps a dated passage that drops a year without changing the others", () => {
+    const s = suggestion(
+      "2023 – 2025: Built internal tooling in Python, cutting deploy time by 30%.",
+      "Since 2023: built internal Python tooling that cut deploy time by 30%.",
+    );
+    expect(isSuggestionSupported(s, RESUME)).toBe(true);
+  });
+
+  it("still lets an undated passage cite a year the resume contains", () => {
+    const s = suggestion(
+      "Led migration of payment services to Go.",
+      "Led migration of payment services to Go (2025).",
+    );
+    expect(isSuggestionSupported(s, RESUME)).toBe(true);
+  });
+
   it("rejects a year absent from originalText and the resume", () => {
     const s = suggestion(
       "Led migration of payment services to Go.",
