@@ -13,7 +13,7 @@ right layer and reuse what exists.
 Starting any feature, fix, or investigation; deciding where new code goes.
 
 ## Workflow
-1. **Know the stack:** Next.js App Router (params/searchParams are Promises — `await` them) + React 19 + strict TypeScript + Tailwind v4; Supabase (auth, Postgres with RLS, storage); Gemini 2.5 Flash via `@google/genai` with Zod-derived `responseJsonSchema`; Stripe subscriptions; Vercel hosting. Per `AGENTS.md`, read `node_modules/next/dist/docs/` before writing Next.js code you're unsure about.
+1. **Know the stack:** Next.js App Router (params/searchParams are Promises — `await` them) + React 19 + strict TypeScript + Tailwind v4; Supabase (auth, Postgres with RLS, storage); Gemini 3.5 Flash-Lite via `@google/genai` with Zod-derived `responseJsonSchema`; Stripe subscriptions; Vercel hosting. Per `AGENTS.md`, read `node_modules/next/dist/docs/` before writing Next.js code you're unsure about.
 2. **Place code by layer:**
    - `src/app/` — routes and pages (server components query Supabase directly; API routes under `src/app/api/`).
    - `src/lib/` — pure/testable logic: `ai/` (analyze, prompt, sanitize), `analysis/` (execute, compare), `billing/` (plans, usage, stripe, status), `resumes/` (versions, extract, applySuggestion), `jobimport/` (providers, safe-fetch), `supabase/` (server/client/admin).

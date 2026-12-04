@@ -1,7 +1,7 @@
 import { ApiError } from "@google/genai";
 import { NextResponse } from "next/server";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
-import { analyze, AnalysisRefusedError, AIConfigError } from "@/lib/ai/analyze";
+import { analyze, AnalysisRefusedError, AIConfigError, AITimeoutError, MODEL } from "@/lib/ai/analyze";
 import { sanitizeAnalysisResult } from "@/lib/ai/sanitize";
 import { normalizePlan, PLANS } from "@/lib/billing/plans";
 import {
@@ -154,7 +154,7 @@ export async function executeAnalysis(
   }
 
   const outputLanguage = input.outputLanguage ?? "en";
-  const { result: rawResult, servedBy } = await analyze({
+  const { result: rawResult, servedBy, usage } = await analyze({
     jobTitle: input.jobTitle,
     company: input.company,
     jobDescription: input.jobDescription,
@@ -162,6 +162,13 @@ export async function executeAnalysis(
     resumePdfBase64,
     outputLanguage,
   });
+
+  // One line per analysis: which model served it and its token cost.
+  console.info(
+    `analysis served_by=${servedBy} prompt_tokens=${usage.promptTokens} ` +
+      `output_tokens=${usage.outputTokens} thoughts_tokens=${usage.thoughtsTokens} ` +
+      `total_tokens=${usage.totalTokens}`,
+  );
 
   // Deterministic anti-fabrication guard: drops suggestions that altered
   // or invented facts (dates, metrics, names) and scrubs guess qualifiers.
@@ -225,6 +232,10 @@ export function analysisErrorResponse(
   if (err instanceof AnalysisRefusedError) {
     return NextResponse.json({ error: t.errors.refused }, { status: 422 });
   }
+  if (err instanceof AITimeoutError) {
+    console.warn(err.message);
+    return NextResponse.json({ error: t.errors.aiBusy }, { status: 504 });
+  }
   if (err instanceof ApiError) {
     if (err.status === 401 || err.status === 403) {
       console.error("Gemini auth error — check GEMINI_API_KEY:", err.message);
@@ -235,6 +246,16 @@ export function analysisErrorResponse(
     }
     if (err.status === 429) {
       return NextResponse.json({ error: t.errors.aiBusy }, { status: 429 });
+    }
+    if (err.status === 503) {
+      // Model overloaded ("high demand"); temporary, so tell the user to retry.
+      console.warn("Gemini overloaded (503):", err.message);
+      return NextResponse.json({ error: t.errors.aiBusy }, { status: 503 });
+    }
+    if (err.status === 404) {
+      // The configured model was retired or is closed to this project.
+      console.error(`Gemini model unavailable (${MODEL}) — update MODEL in src/lib/ai/analyze.ts:`, err.message);
+      return NextResponse.json({ error: t.errors.aiError }, { status: 502 });
     }
     console.error("Gemini API error:", err.status, err.message);
     return NextResponse.json({ error: t.errors.aiError }, { status: 502 });

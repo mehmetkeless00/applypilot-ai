@@ -146,7 +146,8 @@ beforeEach(() => {
       ats_keywords: [],
       resume_suggestions: [],
     },
-    servedBy: "gemini-2.5-flash",
+    servedBy: "gemini-3.5-flash-lite",
+    usage: { promptTokens: 0, outputTokens: 0, thoughtsTokens: 0, totalTokens: 0 },
   });
   importJobMock.mockReset();
   importJobMock.mockRejectedValue(new Error("no enrichment"));
