@@ -8,6 +8,16 @@ AI-powered job application tailoring. Paste a job description and your resume; g
 
 **Stack:** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS v4 · Supabase (auth, Postgres + RLS, storage) · Gemini 3.5 Flash-Lite (`@google/genai`) · Stripe · Vitest · Vercel
 
+## Screenshots
+
+| Analysis result | Resume suggestions |
+|---|---|
+| ![Fit score, assessment, strengths and missing skills](docs/screenshots/analysis.png) | ![Before/after resume suggestions with impact levels](docs/screenshots/suggestions.png) |
+| **Tailored summary and cover letter** | **Dashboard** |
+| ![Tailored summary and a Turkish cover letter](docs/screenshots/cover-letter.png) | ![Analysis history with scores and fit labels](docs/screenshots/dashboard.png) |
+
+Personal details in the screenshots are replaced with placeholders such as [Name] and [Company].
+
 ## Highlights
 
 - **Structured, validated AI output.** One Gemini call returns every analysis field as JSON constrained by a schema derived from the same Zod schema that validates it (`src/lib/ai/`).
