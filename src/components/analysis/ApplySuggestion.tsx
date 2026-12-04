@@ -141,6 +141,9 @@ export function ApplySuggestionButton({
         return;
       }
       router.push(`/dashboard/analysis/${payload.id}`);
+      // The dashboard layout (header usage counter) does not re-render on
+      // client navigation; refresh it so the new analysis is counted.
+      router.refresh();
     } catch {
       setRescoreError(messages.billing.unreachable);
       setRescoring(false);

@@ -50,6 +50,9 @@ export function RegenerateLanguageNotice({
         return;
       }
       router.push(`/dashboard/analysis/${payload.id}`);
+      // The dashboard layout (header usage counter) does not re-render on
+      // client navigation; refresh it so the new analysis is counted.
+      router.refresh();
     } catch {
       setError(getMessages(locale).billing.unreachable);
       setRunning(false);
