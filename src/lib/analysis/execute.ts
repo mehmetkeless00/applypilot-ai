@@ -1,7 +1,7 @@
 import { ApiError } from "@google/genai";
 import { NextResponse } from "next/server";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
-import { analyze, AnalysisRefusedError, AIConfigError, MODEL } from "@/lib/ai/analyze";
+import { analyze, AnalysisRefusedError, AIConfigError, AITimeoutError, MODEL } from "@/lib/ai/analyze";
 import { sanitizeAnalysisResult } from "@/lib/ai/sanitize";
 import { normalizePlan, PLANS } from "@/lib/billing/plans";
 import {
@@ -231,6 +231,10 @@ export function analysisErrorResponse(
   }
   if (err instanceof AnalysisRefusedError) {
     return NextResponse.json({ error: t.errors.refused }, { status: 422 });
+  }
+  if (err instanceof AITimeoutError) {
+    console.warn(err.message);
+    return NextResponse.json({ error: t.errors.aiBusy }, { status: 504 });
   }
   if (err instanceof ApiError) {
     if (err.status === 401 || err.status === 403) {

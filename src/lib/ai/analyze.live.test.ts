@@ -17,16 +17,16 @@ import { AnalysisResult } from "./schema";
 import { sanitizeAnalysisResult } from "./sanitize";
 
 const LIVE = process.env.GEMINI_LIVE === "1";
-// Default matches the analysis routes' maxDuration (300 s): a call slower
-// than this would fail in production. Raise it to measure true latency.
+// Default matches the analysis routes' maxDuration (300 s); analyze()
+// itself stops each attempt after ATTEMPT_TIMEOUT_MS and retries a 503 once.
 const TIMEOUT_MS = Number(process.env.GEMINI_LIVE_TIMEOUT_MS ?? 300_000);
 if (LIVE && existsSync(".env.local")) process.loadEnvFile(".env.local");
 
-// Paid-tier prices for gemini-3.8-flash, USD per 1M tokens (Google's model
-// page, 2026-11-21). Thinking tokens are billed as output.
+// Paid-tier prices for gemini-3.5-flash-lite, USD per 1M text tokens
+// (Google's pricing page, 2026-12-04; the free tier is free of charge).
+// Thinking tokens are billed as output.
 const PRICES = {
-  "intro (to 2026-12-31)": { input: 0.75, output: 3.75 },
-  "standard (from 2027-01-01)": { input: 1.5, output: 7.5 },
+  "paid tier": { input: 0.3, output: 2.5 },
 };
 
 function costUsd(u: TokenUsage, price: { input: number; output: number }): number {
@@ -94,7 +94,7 @@ describe.skipIf(!LIVE)(`live: ${MODEL}`, () => {
       expect(() => AnalysisResult.parse(result)).not.toThrow();
       expect(result.fit_score).toBeGreaterThanOrEqual(0);
       expect(result.fit_score).toBeLessThanOrEqual(100);
-      expect(servedBy).toContain("gemini-3.8-flash");
+      expect(servedBy).toContain(MODEL);
 
       // Guard on the real output, then with a planted date change added.
       const natural = sanitizeAnalysisResult(result, c.input.resumeText);

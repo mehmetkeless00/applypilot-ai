@@ -1,21 +1,38 @@
-import { FinishReason, GoogleGenAI, ThinkingLevel } from "@google/genai";
+import { ApiError, FinishReason, GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { z } from "zod";
 import { AnalysisResult, clampScore, type AnalysisResultData } from "./schema";
 import { buildUserParts, systemPromptFor, type PromptInput } from "./prompt";
 
-// gemini-2.5-flash is closed to new projects and shuts down on 2026-12-01
-// at the earliest (requests then route to another model), so the app pins
-// its successor. Thinking level is pinned too, so a change to Google's
-// default cannot silently change behaviour. Gemini 3 models deprecate
-// temperature/top_p/top_k and reject prefilled model turns: send neither.
-export const MODEL = "gemini-3.8-flash";
-export const THINKING_LEVEL = ThinkingLevel.MEDIUM;
+// gemini-2.5-flash shut down on 2026-12-01; Google now routes its requests
+// to gemini-3.5-flash-lite, so the app pins that model explicitly (and its
+// default thinking level, minimal, so a change to Google's default cannot
+// silently change behaviour). gemini-3.8-flash was tried first but was
+// overloaded (503) or slower than the routes' 300 s limit in live checks.
+// Gemini 3 models deprecate temperature/top_p/top_k and reject prefilled
+// model turns: send neither.
+export const MODEL = "gemini-3.5-flash-lite";
+export const THINKING_LEVEL = ThinkingLevel.MINIMAL;
+
+// Each attempt is cut off after ATTEMPT_TIMEOUT_MS. An overloaded model
+// (HTTP 503) is retried once after RETRY_DELAY_MS. Worst case
+// 2 x 115 s + 2 s stays under the analysis routes' 300 s maxDuration.
+export const ATTEMPT_TIMEOUT_MS = 115_000;
+export const RETRY_DELAY_MS = 2_000;
+const MAX_ATTEMPTS = 2;
 
 /** Thrown when the model declines to analyze the content (safety block). */
 export class AnalysisRefusedError extends Error {
   constructor() {
     super("The AI declined to analyze this content.");
     this.name = "AnalysisRefusedError";
+  }
+}
+
+/** Thrown when a Gemini call takes longer than ATTEMPT_TIMEOUT_MS. */
+export class AITimeoutError extends Error {
+  constructor() {
+    super(`Gemini did not respond within ${ATTEMPT_TIMEOUT_MS / 1000} s`);
+    this.name = "AITimeoutError";
   }
 }
 
@@ -59,20 +76,50 @@ export interface TokenUsage {
   totalTokens: number;
 }
 
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** One generateContent call, aborted after ATTEMPT_TIMEOUT_MS. */
+async function generate(client: GoogleGenAI, input: PromptInput) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ATTEMPT_TIMEOUT_MS);
+  try {
+    return await client.models.generateContent({
+      model: MODEL,
+      contents: [{ role: "user", parts: buildUserParts(input) }],
+      config: {
+        systemInstruction: systemPromptFor(input.outputLanguage ?? "en"),
+        responseMimeType: "application/json",
+        responseJsonSchema: RESPONSE_JSON_SCHEMA,
+        maxOutputTokens: 16000,
+        thinkingConfig: { thinkingLevel: THINKING_LEVEL },
+        abortSignal: controller.signal,
+      },
+    });
+  } catch (error) {
+    if (controller.signal.aborted) throw new AITimeoutError();
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** generate(), retried once when the model is overloaded (HTTP 503). */
+async function generateWithRetry(client: GoogleGenAI, input: PromptInput) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await generate(client, input);
+    } catch (error) {
+      if (attempt >= MAX_ATTEMPTS || !(error instanceof ApiError && error.status === 503)) throw error;
+      console.warn(`Gemini overloaded (503), retrying in ${RETRY_DELAY_MS} ms`);
+      await sleep(RETRY_DELAY_MS);
+    }
+  }
+}
+
 export async function analyze(input: PromptInput): Promise<AnalyzeOutput> {
   const client = getClient();
 
-  const response = await client.models.generateContent({
-    model: MODEL,
-    contents: [{ role: "user", parts: buildUserParts(input) }],
-    config: {
-      systemInstruction: systemPromptFor(input.outputLanguage ?? "en"),
-      responseMimeType: "application/json",
-      responseJsonSchema: RESPONSE_JSON_SCHEMA,
-      maxOutputTokens: 16000,
-      thinkingConfig: { thinkingLevel: THINKING_LEVEL },
-    },
-  });
+  const response = await generateWithRetry(client, input);
 
   // Safety blocks surface as prompt feedback (input blocked) or as a
   // candidate finish reason (output blocked) — check before reading text.

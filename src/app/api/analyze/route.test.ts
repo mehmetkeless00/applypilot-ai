@@ -125,7 +125,7 @@ const analysisResult = {
     ats_keywords: [],
     resume_suggestions: [],
   },
-  servedBy: "gemini-3.8-flash",
+  servedBy: "gemini-3.5-flash-lite",
   usage: { promptTokens: 0, outputTokens: 0, thoughtsTokens: 0, totalTokens: 0 },
 };
 
