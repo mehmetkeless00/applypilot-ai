@@ -588,3 +588,55 @@ so the request carried the eval key, not the app key (which is valid).
 unchanged (the cache key is model + input, not the API key), so the 7
 sample responses already collected under the app's project stay valid.
 The new project has its own free-tier daily quota.
+
+## E013 — System under test changed to gemini-3.5-flash-lite; sample restarted (2026-12-04)
+
+**Why:** gemini-2.5-flash is closed to new projects (the eval project got
+HTTP 404) and was shut down on 2026-12-01; its requests now route to
+gemini-3.5-flash-lite. The app first migrated to gemini-3.8-flash, but that
+model returned 503 on 12 of 13 live calls and took 95 s on its one
+success, so the reviewer approved gemini-3.5-flash-lite instead (thinking
+level minimal, one 503 retry, 115 s per-attempt timeout). Deployed to
+production in c911ca2; a production analysis on 2026-12-04 was stored with
+model `gemini-3.5-flash-lite`.
+
+**Decision (reviewer):** the new model is the system under test. The
+Gemini sample (E011, same 100 pairs, same seed) is collected again from
+scratch with it. Nothing from 2.5 is mixed into the new results.
+
+**History only — the 7 sample pairs scored by gemini-2.5-flash** (from
+`gemini.csv` before the restart; not used in any metric):
+
+| Pair | 2.5 Flash score |
+|---|---|
+| p-001 | 35 |
+| p-003 | 58 |
+| p-010 | 78 |
+| p-014 | 10 |
+| p-028 | 60 |
+| p-032 | 78 |
+| p-051 | 60 |
+
+The 24 cached 2.5 responses were moved to
+`eval/cache/archive/gemini-2.5-flash/` (gitignored). The cache key includes
+the model name, so they could not have been reused by mistake anyway. The
+E010 report (`eval/results/2026-11-21-baselines.*`) is kept as history.
+
+**Runner change:** an HTTP 404 (model retired or closed to the project)
+now stops the run with exit 1 and leaves `gemini.csv` untouched, like a
+rejected key.
+
+**Collection:** the daily launchd job was re-enabled and kicked off once
+on 2026-12-04; it runs daily at 12:00 until all 100 pairs are done.
+
+First run (2026-12-04, eval key fingerprint 1c1c8988, about 13 minutes):
+86/100 ok, 0 refused, 14 errors, all HTTP 503 "high demand" after the
+app's one retry. Every ok response was served by `gemini-3.5-flash-lite`.
+No 429 occurred: the free-tier daily quota for this model is higher than
+2.5 Flash's (about 20 a day), so a single run attempts the whole sample.
+The 14 errors are not cached and are retried on the next daily run.
+
+**Limitations added:** 3.5-flash-lite is a smaller model than the 2.5
+Flash the app used before; the results describe the app as deployed from
+2026-12-04, not the earlier app. Google may still update the model behind
+the name during collection (E011).

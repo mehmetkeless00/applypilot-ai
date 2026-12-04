@@ -1,101 +1,101 @@
 set,pair_id,score,status,detail
-production,p-001,35,ok,gemini-2.5-flash
-production,p-003,58,ok,gemini-2.5-flash
-production,p-010,78,ok,gemini-2.5-flash
-production,p-014,10,ok,gemini-2.5-flash
-production,p-028,60,ok,gemini-2.5-flash
-production,p-032,78,ok,gemini-2.5-flash
-production,p-041,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-051,60,ok,gemini-2.5-flash
-production,p-052,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-061,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-067,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-069,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-073,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-077,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-081,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-091,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-095,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-100,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-102,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-114,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-118,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-126,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-141,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-148,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-150,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-163,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-166,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-167,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-169,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-170,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-180,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-187,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-188,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-189,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-194,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-195,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-198,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-201,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-202,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-212,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-216,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-217,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-233,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-234,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-238,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-239,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-240,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-245,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-255,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-256,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-257,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-259,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-267,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-271,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-273,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-281,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-290,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-295,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-299,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-303,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-306,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-307,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-311,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-314,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-320,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-325,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-326,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-332,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-342,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-343,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-346,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-353,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-354,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-360,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-374,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-380,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-388,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-399,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-427,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-433,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-production,p-437,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-fulltext,f-002,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-fulltext,f-008,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-fulltext,f-010,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-fulltext,f-016,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-fulltext,f-019,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-fulltext,f-020,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-fulltext,f-023,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-fulltext,f-036,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-fulltext,f-037,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-fulltext,f-040,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-fulltext,f-043,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-fulltext,f-045,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-fulltext,f-053,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-fulltext,f-061,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-fulltext,f-065,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-fulltext,f-066,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-fulltext,f-087,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-fulltext,f-089,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
-fulltext,f-095,,not_run,stopped: daily quota (GenerateRequestsPerDayPerProjectPerModel-FreeTier)
+production,p-001,35,ok,gemini-3.5-flash-lite
+production,p-003,68,ok,gemini-3.5-flash-lite
+production,p-010,68,ok,gemini-3.5-flash-lite
+production,p-014,0,ok,gemini-3.5-flash-lite
+production,p-028,68,ok,gemini-3.5-flash-lite
+production,p-032,60,ok,gemini-3.5-flash-lite
+production,p-041,68,ok,gemini-3.5-flash-lite
+production,p-051,,error,"{""error"":{""code"":503,""message"":""This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."",""status"":""UNA"
+production,p-052,,error,"{""error"":{""code"":503,""message"":""This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."",""status"":""UNA"
+production,p-061,,error,"{""error"":{""code"":503,""message"":""This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."",""status"":""UNA"
+production,p-067,35,ok,gemini-3.5-flash-lite
+production,p-069,,error,"{""error"":{""code"":503,""message"":""This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."",""status"":""UNA"
+production,p-073,65,ok,gemini-3.5-flash-lite
+production,p-077,68,ok,gemini-3.5-flash-lite
+production,p-081,35,ok,gemini-3.5-flash-lite
+production,p-091,68,ok,gemini-3.5-flash-lite
+production,p-095,82,ok,gemini-3.5-flash-lite
+production,p-100,15,ok,gemini-3.5-flash-lite
+production,p-102,48,ok,gemini-3.5-flash-lite
+production,p-114,75,ok,gemini-3.5-flash-lite
+production,p-118,62,ok,gemini-3.5-flash-lite
+production,p-126,68,ok,gemini-3.5-flash-lite
+production,p-141,35,ok,gemini-3.5-flash-lite
+production,p-148,,error,"{""error"":{""code"":503,""message"":""This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."",""status"":""UNA"
+production,p-150,15,ok,gemini-3.5-flash-lite
+production,p-163,5,ok,gemini-3.5-flash-lite
+production,p-166,,error,"{""error"":{""code"":503,""message"":""This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."",""status"":""UNA"
+production,p-167,45,ok,gemini-3.5-flash-lite
+production,p-169,88,ok,gemini-3.5-flash-lite
+production,p-170,68,ok,gemini-3.5-flash-lite
+production,p-180,72,ok,gemini-3.5-flash-lite
+production,p-187,45,ok,gemini-3.5-flash-lite
+production,p-188,5,ok,gemini-3.5-flash-lite
+production,p-189,45,ok,gemini-3.5-flash-lite
+production,p-194,15,ok,gemini-3.5-flash-lite
+production,p-195,,error,"{""error"":{""code"":503,""message"":""This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."",""status"":""UNA"
+production,p-198,82,ok,gemini-3.5-flash-lite
+production,p-201,45,ok,gemini-3.5-flash-lite
+production,p-202,82,ok,gemini-3.5-flash-lite
+production,p-212,35,ok,gemini-3.5-flash-lite
+production,p-216,92,ok,gemini-3.5-flash-lite
+production,p-217,82,ok,gemini-3.5-flash-lite
+production,p-233,45,ok,gemini-3.5-flash-lite
+production,p-234,75,ok,gemini-3.5-flash-lite
+production,p-238,,error,"{""error"":{""code"":503,""message"":""This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."",""status"":""UNA"
+production,p-239,75,ok,gemini-3.5-flash-lite
+production,p-240,,error,"{""error"":{""code"":503,""message"":""This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."",""status"":""UNA"
+production,p-245,50,ok,gemini-3.5-flash-lite
+production,p-255,10,ok,gemini-3.5-flash-lite
+production,p-256,78,ok,gemini-3.5-flash-lite
+production,p-257,15,ok,gemini-3.5-flash-lite
+production,p-259,42,ok,gemini-3.5-flash-lite
+production,p-267,82,ok,gemini-3.5-flash-lite
+production,p-271,,error,"{""error"":{""code"":503,""message"":""This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."",""status"":""UNA"
+production,p-273,,error,"{""error"":{""code"":503,""message"":""This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."",""status"":""UNA"
+production,p-281,35,ok,gemini-3.5-flash-lite
+production,p-290,62,ok,gemini-3.5-flash-lite
+production,p-295,70,ok,gemini-3.5-flash-lite
+production,p-299,42,ok,gemini-3.5-flash-lite
+production,p-303,88,ok,gemini-3.5-flash-lite
+production,p-306,82,ok,gemini-3.5-flash-lite
+production,p-307,92,ok,gemini-3.5-flash-lite
+production,p-311,62,ok,gemini-3.5-flash-lite
+production,p-314,15,ok,gemini-3.5-flash-lite
+production,p-320,15,ok,gemini-3.5-flash-lite
+production,p-325,65,ok,gemini-3.5-flash-lite
+production,p-326,35,ok,gemini-3.5-flash-lite
+production,p-332,35,ok,gemini-3.5-flash-lite
+production,p-342,68,ok,gemini-3.5-flash-lite
+production,p-343,35,ok,gemini-3.5-flash-lite
+production,p-346,52,ok,gemini-3.5-flash-lite
+production,p-353,68,ok,gemini-3.5-flash-lite
+production,p-354,72,ok,gemini-3.5-flash-lite
+production,p-360,20,ok,gemini-3.5-flash-lite
+production,p-374,45,ok,gemini-3.5-flash-lite
+production,p-380,45,ok,gemini-3.5-flash-lite
+production,p-388,5,ok,gemini-3.5-flash-lite
+production,p-399,85,ok,gemini-3.5-flash-lite
+production,p-427,45,ok,gemini-3.5-flash-lite
+production,p-433,45,ok,gemini-3.5-flash-lite
+production,p-437,18,ok,gemini-3.5-flash-lite
+fulltext,f-002,42,ok,gemini-3.5-flash-lite
+fulltext,f-008,78,ok,gemini-3.5-flash-lite
+fulltext,f-010,78,ok,gemini-3.5-flash-lite
+fulltext,f-016,38,ok,gemini-3.5-flash-lite
+fulltext,f-019,,error,"{""error"":{""code"":503,""message"":""This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."",""status"":""UNA"
+fulltext,f-020,82,ok,gemini-3.5-flash-lite
+fulltext,f-023,,error,"{""error"":{""code"":503,""message"":""This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."",""status"":""UNA"
+fulltext,f-036,,error,"{""error"":{""code"":503,""message"":""This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."",""status"":""UNA"
+fulltext,f-037,35,ok,gemini-3.5-flash-lite
+fulltext,f-040,52,ok,gemini-3.5-flash-lite
+fulltext,f-043,68,ok,gemini-3.5-flash-lite
+fulltext,f-045,15,ok,gemini-3.5-flash-lite
+fulltext,f-053,68,ok,gemini-3.5-flash-lite
+fulltext,f-061,10,ok,gemini-3.5-flash-lite
+fulltext,f-065,42,ok,gemini-3.5-flash-lite
+fulltext,f-066,15,ok,gemini-3.5-flash-lite
+fulltext,f-087,15,ok,gemini-3.5-flash-lite
+fulltext,f-089,42,ok,gemini-3.5-flash-lite
+fulltext,f-095,5,ok,gemini-3.5-flash-lite
