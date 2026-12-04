@@ -14,6 +14,8 @@ export const en = {
     errorTitle: "Something went wrong",
     errorBody: "An unexpected error occurred while loading this page.",
     tryAgain: "Try again",
+    demoNotice:
+      "Portfolio demo: analyses run on a free AI tier whose inputs the provider may use. Please don't upload a real resume or personal data.",
   },
   meta: {
     defaultTitle: "ApplyPilot AI — Tailor every job application with AI",

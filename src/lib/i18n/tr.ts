@@ -15,6 +15,8 @@ export const tr: Messages = {
     errorTitle: "Bir şeyler ters gitti",
     errorBody: "Bu sayfa yüklenirken beklenmedik bir hata oluştu.",
     tryAgain: "Tekrar dene",
+    demoNotice:
+      "Portfolyo demosu: analizler, sağlayıcının girdileri kullanabildiği ücretsiz bir yapay zekâ katmanında çalışır. Lütfen gerçek bir CV veya kişisel veri yüklemeyin.",
   },
   meta: {
     defaultTitle: "ApplyPilot AI — Her başvuruyu yapay zekâ ile kişiselleştirin",
