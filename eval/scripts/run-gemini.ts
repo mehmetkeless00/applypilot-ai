@@ -96,6 +96,11 @@ async function scorePair(p: EvalPair): Promise<{ status: string; score: string; 
         || (error.status === 400 && /API key/i.test(error.message)))) {
         throw new Error(`Gemini rejected the eval key (HTTP ${error.status}); check GEMINI_API_KEY_EVAL in eval/.env.local`);
       }
+      // The model itself is unavailable (retired, or closed to this
+      // project): every pair would fail the same way, so stop the run.
+      if (error instanceof ApiError && error.status === 404) {
+        throw new Error(`Gemini model ${MODEL} is unavailable to the eval project (HTTP 404): ${error.message.slice(0, 200)}`);
+      }
       if (error instanceof AnalysisRefusedError) {
         writeFileSync(file, JSON.stringify({ status: "refused", at: new Date().toISOString() }));
         return { status: "refused", score: "", detail: "safety block" };
