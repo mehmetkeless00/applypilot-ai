@@ -668,3 +668,33 @@ report (`eval/results/2026-12-04-baselines.*`) and uninstalled itself.
 **Next:** the 50-threshold may not be the best cut for either system;
 a threshold check and the embedding baseline in the ML plan are judged
 against these numbers.
+
+## E014 — Turkish output and no-op suggestions on gemini-3.5-flash-lite (2026-12-04)
+
+**Found in a production analysis:** a Turkish report had its fit summary,
+strengths, missing skills and tailored summary in English (only the cover
+letter was Turkish), and two resume suggestions repeated original_text
+unchanged.
+
+**Measured:**
+- No-op suggestions: 21 of 266 (8%) in the E013 eval responses, against
+  2 of 63 (3%) in the stored 2.5 Flash analyses.
+- Turkish output, fixed English CV and job, before the fix: 1 of 2
+  successful runs had English fields (missing_skills, tailored_summary).
+
+**Change (app):**
+- A Turkish-output reminder is appended to the user message (the system
+  prompt's directive alone was not followed reliably with minimal
+  thinking). It states that tailored_summary is Turkish too.
+- The prompt asks only for suggestions that change the passage, and
+  `sanitizeAnalysisResult` drops any whose improved_text equals
+  original_text (ignoring whitespace and case).
+
+**After:** 5 of 5 successful Turkish runs had every narrative field in
+Turkish (3 more runs got HTTP 503). The live check now fails if a field
+of a Turkish analysis looks English.
+
+**Effect on the eval:** the system prompt gained one sentence about
+suggestions, which applies to English output too. The E013 fit scores
+were collected before it and are not re-collected: the change concerns
+resume_suggestions, not fit_score.

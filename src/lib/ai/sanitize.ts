@@ -136,6 +136,15 @@ export function isTranslatedIntoTurkish(
   return turkishLetterCount(corpus) === 0 && turkishLetterCount(improved) >= 3;
 }
 
+/**
+ * True when improved_text only repeats original_text (ignoring whitespace
+ * and case). Such a suggestion changes nothing, so it is not shown.
+ */
+export function isUnchanged(original: string, improved: string): boolean {
+  const normalize = (text: string) => text.replace(/\s+/g, " ").trim().toLowerCase();
+  return normalize(original) === normalize(improved);
+}
+
 export interface SuggestionLike {
   section: string;
   original_text: string;
@@ -201,13 +210,13 @@ export function sanitizeAnalysisResult(
     resumeText ??
     result.resume_suggestions.map((s) => s.original_text).join("\n");
 
-  const kept = result.resume_suggestions.filter((s) =>
-    isSuggestionSupported(s, corpus),
+  const kept = result.resume_suggestions.filter(
+    (s) => !isUnchanged(s.original_text, s.improved_text) && isSuggestionSupported(s, corpus),
   );
   const droppedSuggestions = result.resume_suggestions.length - kept.length;
   if (droppedSuggestions > 0) {
     console.warn(
-      `Dropped ${droppedSuggestions} resume suggestion(s) that altered or invented facts.`,
+      `Dropped ${droppedSuggestions} resume suggestion(s) that altered or invented facts, or changed nothing.`,
     );
   }
 

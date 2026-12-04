@@ -29,6 +29,12 @@ const PRICES = {
   "paid tier": { input: 0.3, output: 2.5 },
 };
 
+const ENGLISH_WORDS = /\b(the|and|your|with|to|of|for|in|on|this|is|are|by)\b/gi;
+function looksEnglish(text: string): boolean {
+  const hits = (text.match(ENGLISH_WORDS) ?? []).length;
+  return hits >= 2 && hits / text.split(/\s+/).length > 0.08;
+}
+
 function costUsd(u: TokenUsage, price: { input: number; output: number }): number {
   return (u.promptTokens * price.input + (u.outputTokens + u.thoughtsTokens) * price.output) / 1e6;
 }
@@ -98,6 +104,25 @@ describe.skipIf(!LIVE)(`live: ${MODEL}`, () => {
       expect(result.fit_score).toBeGreaterThanOrEqual(0);
       expect(result.fit_score).toBeLessThanOrEqual(100);
       expect(servedBy).toContain(MODEL);
+
+      // A Turkish analysis must be Turkish in every narrative field, even
+      // with an English resume and job description (regression: 3.5-flash-lite
+      // sometimes left fit_summary, missing_skills or tailored_summary in
+      // English). Signal: share of common English function words. Strength
+      // evidence is excluded: it quotes the (English) resume by design.
+      if (c.input.outputLanguage === "tr") {
+        const items: [string, string][] = [
+          ["fit_summary", result.fit_summary],
+          ["tailored_summary", result.tailored_summary],
+          ["cover_letter", result.cover_letter],
+          ...result.strengths.map((x): [string, string] => ["strength", x.strength]),
+          ...result.missing_skills.map((m): [string, string] => ["missing_skills", m.suggestion]),
+          ...result.resume_suggestions.map((x): [string, string] => ["suggestion reason", x.reason]),
+        ];
+        for (const [field, text] of items) {
+          expect(looksEnglish(text), `${field} is English: ${text.slice(0, 80)}`).toBe(false);
+        }
+      }
 
       // Guard on the real output, then with two planted date changes: to a
       // year absent from the resume, and to a year from another job.

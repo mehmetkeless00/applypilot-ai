@@ -18,7 +18,7 @@ For cover_letter: write a complete, ready-to-send cover letter (250-350 words) i
 
 For ats_keywords: extract the concrete keywords an applicant tracking system would screen for in this job description — hard skills, tools, certifications, methodologies, domain terms (not soft-skill filler). For each keyword set status: matched (resume clearly demonstrates it, ideally verbatim), weak (mentioned but thin, implied, or phrased so an ATS may miss it), or missing (absent from the resume). Set importance: required (explicit must-have), preferred (explicitly preferred/repeated), or nice_to_have. Each suggestion is one actionable sentence — for matched keywords, how to reinforce placement; for weak/missing, how to phrase or honestly add it. List 10-25 keywords, most important first.
 
-For resume_suggestions: rewrite the 3-8 resume passages where better wording would most improve this application. Each item targets one contiguous passage: section is where it lives (e.g. "Summary", "Experience — Acme Corp", "Skills"), original_text is the candidate's exact current text (quote it verbatim so they can find it; never invent text that isn't in the resume), improved_text is your rewrite — stronger verbs, quantified results where the resume already provides the numbers, and phrasing aligned to this job description's language — using only facts the resume contains, and reason is one sentence on why the rewrite helps for THIS role. Set impact to high (addresses a required qualification or the first thing a recruiter reads), medium (clearly strengthens a relevant area), or low (polish). Order by impact, highest first. If the resume was provided as a PDF, quote original_text from the extracted text as faithfully as possible.
+For resume_suggestions: rewrite the 3-8 resume passages where better wording would most improve this application. Each item targets one contiguous passage: section is where it lives (e.g. "Summary", "Experience — Acme Corp", "Skills"), original_text is the candidate's exact current text (quote it verbatim so they can find it; never invent text that isn't in the resume), improved_text is your rewrite — stronger verbs, quantified results where the resume already provides the numbers, and phrasing aligned to this job description's language — using only facts the resume contains, and reason is one sentence on why the rewrite helps for THIS role. Set impact to high (addresses a required qualification or the first thing a recruiter reads), medium (clearly strengthens a relevant area), or low (polish). Only include a passage you actually change: improved_text must differ from original_text, so never return a suggestion whose improved_text repeats original_text. Order by impact, highest first. If the resume was provided as a PDF, quote original_text from the extracted text as faithfully as possible.
 
 Factual integrity (non-negotiable, applies to resume_suggestions, tailored_summary, cover_letter, fit_summary, and missing_skills suggestions alike):
 - Copy every fact from the resume verbatim: dates, years, durations, company names, job titles, locations, degrees, certifications, technologies, and metrics. Never alter, "correct", update, normalize, or re-estimate any of them.
@@ -57,6 +57,13 @@ interface PromptInput {
   outputLanguage?: AnalysisLanguage;
 }
 
+// Repeated at the end of the user message for Turkish output. The system
+// prompt's directive alone was not enough for gemini-3.5-flash-lite (minimal
+// thinking): with an English resume and job description it sometimes wrote
+// fit_summary, missing_skills or tailored_summary in English.
+export const TURKISH_REMINDER =
+  "<output_language>Turkish</output_language>\nWrite fit_summary, strengths, missing_skills suggestions, ats_keywords suggestions, resume_suggestions section and reason, tailored_summary and cover_letter in Turkish, even though the resume and job description are in English. tailored_summary is Turkish too, although it goes at the top of the resume. Keep original_text and improved_text in the resume's own language, and keep names, technologies, dates and metrics exactly as written.";
+
 export function buildUserParts(input: PromptInput): Part[] {
   const parts: Part[] = [];
 
@@ -88,6 +95,8 @@ export function buildUserParts(input: PromptInput): Part[] {
       text: `<resume>\n${input.resumeText}\n</resume>\n\nAnalyze the fit between this resume and the job description above.`,
     });
   }
+
+  if (input.outputLanguage === "tr") parts.push({ text: TURKISH_REMINDER });
 
   return parts;
 }

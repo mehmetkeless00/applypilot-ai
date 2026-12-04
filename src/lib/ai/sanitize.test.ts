@@ -220,6 +220,26 @@ describe("sanitizeAnalysisResult", () => {
     expect(result.resume_suggestions[0].improved_text).toContain("July 2025");
   });
 
+  it("drops suggestions whose improved_text only repeats original_text", () => {
+    const original = "July 2025 – Present: Led migration of payment services to Go.";
+    const { result, droppedSuggestions } = sanitizeAnalysisResult(
+      {
+        ...base,
+        resume_suggestions: [
+          suggestion(original, original),
+          // Whitespace and case differences still change nothing.
+          suggestion(original, `  july 2025 – present:  led migration of payment\nservices to Go. `),
+          suggestion(original, "July 2025 – Present: Spearheaded migration of payment services to Go."),
+        ],
+      },
+      RESUME,
+    );
+    expect(droppedSuggestions).toBe(2);
+    expect(result.resume_suggestions.map((s) => s.improved_text)).toEqual([
+      "July 2025 – Present: Spearheaded migration of payment services to Go.",
+    ]);
+  });
+
   it("never lets 'assumed corrected date' through anywhere", () => {
     const { result } = sanitizeAnalysisResult(
       {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildUserParts, SYSTEM_PROMPT, systemPromptFor } from "./prompt";
+import { buildUserParts, SYSTEM_PROMPT, systemPromptFor, TURKISH_REMINDER } from "./prompt";
 
 describe("systemPromptFor", () => {
   it("returns the base prompt unchanged for English", () => {
@@ -27,6 +27,32 @@ describe("systemPromptFor", () => {
     );
     // Regression: production translated English improved_text into Turkish.
     expect(prompt).toContain("Never translate improved_text into Turkish");
+  });
+});
+
+describe("output language reminder", () => {
+  const input = {
+    jobTitle: "Backend Engineer",
+    jobDescription: "Go and Postgres.",
+    resumeText: "Six years of Go.",
+  };
+
+  it("ends the user message with a Turkish-output reminder for Turkish analyses", () => {
+    const parts = buildUserParts({ ...input, outputLanguage: "tr" });
+    expect(parts.at(-1)).toEqual({ text: TURKISH_REMINDER });
+    expect(TURKISH_REMINDER).toContain("<output_language>Turkish</output_language>");
+    // The reminder must not undo the rule that resume text stays untranslated.
+    expect(TURKISH_REMINDER).toContain("Keep original_text and improved_text in the resume's own language");
+  });
+
+  it("adds no reminder for English analyses", () => {
+    for (const parts of [buildUserParts(input), buildUserParts({ ...input, outputLanguage: "en" })]) {
+      expect(parts.some((p) => p.text === TURKISH_REMINDER)).toBe(false);
+    }
+  });
+
+  it("asks for suggestions that actually change the passage", () => {
+    expect(SYSTEM_PROMPT).toContain("never return a suggestion whose improved_text repeats original_text");
   });
 });
 
