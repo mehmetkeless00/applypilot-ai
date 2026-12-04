@@ -640,3 +640,31 @@ The 14 errors are not cached and are retried on the next daily run.
 Flash the app used before; the results describe the app as deployed from
 2026-12-04, not the earlier app. Google may still update the model behind
 the name during collection (E011).
+
+**Second and third runs (2026-12-04, started by hand to retry the 503s):**
+98/100, then 100/100. The sample is complete; the job regenerated the
+report (`eval/results/2026-12-04-baselines.*`) and uninstalled itself.
+
+**Result: heuristic vs gemini-3.5-flash-lite on the 100-pair sample**
+(agreement with the LLM reference judge; 95% CV-level bootstrap CIs):
+
+| System | Precision | Recall | F1 | Spearman ρ |
+|---|---|---|---|---|
+| heuristic | 0.70 [0.49, 0.89] | 0.87 [0.73, 0.97] | 0.78 [0.62, 0.90] | 0.66 [0.48, 0.80] |
+| gemini-3.5-flash-lite | 0.69 [0.53, 0.83] | 0.87 [0.73, 0.97] | 0.77 [0.63, 0.87] | 0.78 [0.70, 0.85] |
+
+- As a yes/no match decision (score ≥ 50), the two systems are level: F1
+  0.77 vs 0.78 with almost fully overlapping intervals.
+- Gemini ranks better: Spearman 0.78 vs 0.66. The intervals overlap a
+  little ([0.70, 0.85] vs [0.48, 0.80]), so this is a likely but not a
+  firm difference. The gap is largest on the own bucket (0.66 vs 0.32),
+  where the question is how good a plausible match is.
+- Neighbour bucket (hard negatives, 3 positives in 33): both systems
+  over-match (precision 0.25 Gemini, 0.33 heuristic). Too few positives
+  to separate them.
+- Full-text subset (19 pairs): Gemini F1 0.83 vs 0.67 and Spearman 0.82
+  vs 0.54, but n is small and intervals are wide.
+
+**Next:** the 50-threshold may not be the best cut for either system;
+a threshold check and the embedding baseline in the ML plan are judged
+against these numbers.
