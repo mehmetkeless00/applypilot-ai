@@ -10,13 +10,15 @@ AI-powered job application tailoring. Paste a job description and your resume; g
 
 ## Screenshots
 
-| Analysis result | Resume suggestions |
+| New analysis | Analysis result |
 |---|---|
-| ![Fit score, assessment, strengths and missing skills](docs/screenshots/analysis.png) | ![Before/after resume suggestions with impact levels](docs/screenshots/suggestions.png) |
+| ![New analysis form: resume PDF, job posting and report language](docs/screenshots/new-analysis.png) | ![Fit score, assessment, strengths and missing skills in a Turkish report](docs/screenshots/analysis.png) |
+| **ATS keyword coverage** | **Resume suggestions** |
+| ![Matched and missing ATS keywords with required/preferred labels](docs/screenshots/ats-keywords.png) | ![Before/after resume suggestions with impact levels](docs/screenshots/suggestions.png) |
 | **Tailored summary and cover letter** | **Dashboard** |
 | ![Tailored summary and a Turkish cover letter](docs/screenshots/cover-letter.png) | ![Analysis history with scores and fit labels](docs/screenshots/dashboard.png) |
 
-Personal details in the screenshots are replaced with placeholders such as [Name] and [Company].
+The report is in Turkish while the resume stays in English, so the suggestions keep the resume's own language. Personal details in the screenshots are replaced with placeholders such as [Name] and [Company].
 
 ## Highlights
 
@@ -25,7 +27,7 @@ Personal details in the screenshots are replaced with placeholders such as [Name
 - **Measured, not assumed.** An evaluation harness (`eval/`) scores the matching against 550 labelled CV–job pairs. See [Evaluation](#evaluation).
 - **Resilient to provider changes.** When Google shut down the original model, the app was migrated with a live check, a retry on overload and a per-attempt timeout that keeps the worst case inside the route limit. The decision trail is in [`docs/experiment-log.md`](docs/experiment-log.md) (E013).
 - **Production-grade plumbing.** Row-level security on every table, an append-only usage ledger for quotas and rate limits, idempotent and out-of-order-safe Stripe webhooks, SSRF-safe job URL import, CSP and security headers, and bilingual UI rendered on the server.
-- **486 tests** (route, engine, guard, billing, i18n) run in CI on every push.
+- **493 tests** (route, engine, guard, billing, i18n) run in CI on every push.
 
 ## Architecture
 
