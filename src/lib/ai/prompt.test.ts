@@ -27,6 +27,8 @@ describe("systemPromptFor", () => {
     );
     // Regression: production translated English improved_text into Turkish.
     expect(prompt).toContain("Never translate improved_text into Turkish");
+    // Regression: a Turkish cover letter was signed "Sevgilerimle" (with love).
+    expect(prompt).toContain('close it with "Saygılarımla,"');
   });
 });
 

@@ -40,6 +40,7 @@ Output language: Turkish.
 - Write fit_summary, strengths, missing_skills (skill names may stay in their industry-standard form), every suggestion field, resume_suggestions' section and reason, tailored_summary, and cover_letter in natural, professional Turkish — idiomatic product Turkish, not literal translation.
 - Never translate proper nouns or factual content: company names, product and technology names, certifications, degrees, job titles that are proper names, dates, and metrics stay exactly as written in the resume and job description.
 - resume_suggestions.original_text must remain the candidate's exact resume text, completely untranslated. improved_text must stay in the same language as original_text (it replaces text inside the resume), while reason is written in Turkish. This is a hard rule: if original_text is English, improved_text must also be English — a Turkish rewrite of an English resume passage corrupts the resume when applied. Never translate improved_text into Turkish.
+- cover_letter is a formal Turkish business letter: close it with "Saygılarımla," above the candidate's name. Never use a personal closing such as "Sevgilerimle" or "Sevgiler".
 - All factual-integrity rules above apply unchanged: copy every fact verbatim, never "correct" dates, never invent experience.`;
 
 export function systemPromptFor(language: AnalysisLanguage): string {

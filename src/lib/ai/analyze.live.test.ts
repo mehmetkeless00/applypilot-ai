@@ -122,6 +122,9 @@ describe.skipIf(!LIVE)(`live: ${MODEL}`, () => {
         for (const [field, text] of items) {
           expect(looksEnglish(text), `${field} is English: ${text.slice(0, 80)}`).toBe(false);
         }
+        // Regression: a Turkish cover letter was signed "Sevgilerimle" (with love).
+        expect(result.cover_letter).not.toMatch(/Sevgi/i);
+        expect(result.cover_letter).toContain("Saygılarımla");
       }
 
       // Guard on the real output, then with two planted date changes: to a
