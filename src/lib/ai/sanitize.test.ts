@@ -153,6 +153,33 @@ describe("isSuggestionSupported — invented facts", () => {
     expect(isSuggestionSupported(s, RESUME)).toBe(false);
   });
 
+  it("rejects a passage's metric changed to one from elsewhere in the resume", () => {
+    const resume = "Cut p95 latency by 40% on the payments API.\nRaised test coverage to 85%.";
+    const s = suggestion(
+      "Cut p95 latency by 40% on the payments API.",
+      "Cut p95 latency by 85% on the payments API.",
+    );
+    expect(isSuggestionSupported(s, resume)).toBe(false);
+  });
+
+  it("keeps a passage's own metrics when the rewrite reorders them", () => {
+    const resume = "Cut p95 latency by 40% across 6 services handling 2M requests/day.";
+    const s = suggestion(
+      "Cut p95 latency by 40% across 6 services handling 2M requests/day.",
+      "Across 6 services handling 2M requests/day, cut p95 latency by 40%.",
+    );
+    expect(isSuggestionSupported(s, resume)).toBe(true);
+  });
+
+  it("does not treat years as metrics in the passage check", () => {
+    // Dated passage with a metric: the rewrite keeps both, adds nothing.
+    const s = suggestion(
+      "2023 – 2025: Built internal tooling in Python, cutting deploy time by 30%.",
+      "Built internal Python tooling (2023 – 2025) that cut deploy time by 30%.",
+    );
+    expect(isSuggestionSupported(s, RESUME)).toBe(true);
+  });
+
   it("keeps metrics that the resume already contains", () => {
     const s = suggestion(
       "2023 – 2025: Built internal tooling in Python, cutting deploy time by 30%.",

@@ -80,6 +80,24 @@ function yearsMovedWithinPassage(improved: string, original: string): string[] {
   );
 }
 
+/**
+ * Metrics in `improved` that the passage it rewrites does not contain, when
+ * that passage has metrics of its own. Like yearsMovedWithinPassage: "cut
+ * latency by 40%" must not become "by 50%" just because 50% appears in
+ * another bullet. Years are left to the year checks.
+ */
+function metricsMovedWithinPassage(improved: string, original: string): string[] {
+  const normalize = (token: string) => token.replace(/[\s,]/g, "");
+  const isYear = (token: string) => /^(?:19|20)\d{2}$/.test(token);
+  const originalMetrics = new Set(
+    (original.match(METRIC_RE) ?? []).map(normalize).filter((m) => !isYear(m)),
+  );
+  if (originalMetrics.size === 0) return [];
+  return [...new Set((improved.match(METRIC_RE) ?? []).map(normalize))].filter(
+    (m) => !isYear(m) && !originalMetrics.has(m),
+  );
+}
+
 /** Metric-looking tokens present in `text` but absent from the corpus. */
 function unsupportedMetrics(text: string, corpus: string): string[] {
   const normalize = (token: string) => token.replace(/[\s,]/g, "");
@@ -156,8 +174,8 @@ export interface SuggestionLike {
 /**
  * True when improved_text sticks to rewording: no forbidden qualifier
  * phrases, no years, metrics, or proper nouns that are absent from
- * original_text + the resume, and, when original_text is dated, no year
- * that original_text itself does not contain.
+ * original_text + the resume, and, when original_text has its own years or
+ * metrics, no year or metric that original_text itself does not contain.
  */
 export function isSuggestionSupported(
   suggestion: SuggestionLike,
@@ -171,6 +189,7 @@ export function isSuggestionSupported(
   if (unsupportedYears(improved, corpus).length > 0) return false;
   if (yearsMovedWithinPassage(improved, original).length > 0) return false;
   if (unsupportedMetrics(improved, corpus).length > 0) return false;
+  if (metricsMovedWithinPassage(improved, original).length > 0) return false;
   if (unsupportedProperNouns(improved, wordSet(corpus)).length > 0) return false;
   return true;
 }
