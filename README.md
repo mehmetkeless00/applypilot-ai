@@ -27,6 +27,33 @@ Personal details in the screenshots are replaced with placeholders such as [Name
 - **Production-grade plumbing.** Row-level security on every table, an append-only usage ledger for quotas and rate limits, idempotent and out-of-order-safe Stripe webhooks, SSRF-safe job URL import, CSP and security headers, and bilingual UI rendered on the server.
 - **486 tests** (route, engine, guard, billing, i18n) run in CI on every push.
 
+## Architecture
+
+```mermaid
+flowchart LR
+  user([Browser]) --> proxy["proxy.ts<br/>session refresh, auth redirects"]
+  proxy --> pages["Server Components<br/>dashboard, analysis, resumes"]
+  proxy --> api["API routes<br/>/api/analyze, rescore, apply-suggestion,<br/>export, import-job, jobs, billing"]
+
+  subgraph engine["Analysis engine (src/lib/ai)"]
+    direction TB
+    prompt["Prompt + Zod-derived<br/>JSON schema"] --> gemini[["Gemini 3.5 Flash-Lite"]]
+    gemini --> validate["Zod validation"]
+    validate --> guard["Fabrication guard<br/>dates, metrics, names"]
+  end
+
+  api --> limits["Plan limits + rate limits<br/>(usage ledger)"]
+  limits --> engine
+  guard --> db[("Supabase Postgres<br/>RLS on every table")]
+  pages --> db
+  api --> storage[("Supabase Storage<br/>resume PDFs")]
+  api --> jobs["Job providers<br/>Adzuna, Remotive,<br/>ATS URL import"]
+  api --> stripe["Stripe Checkout<br/>+ Portal"]
+  stripe -- "webhook<br/>(idempotent)" --> db
+```
+
+An analysis request is checked against the plan's monthly quota and hourly rate limit (counted in an append-only usage ledger), sent to Gemini as one schema-constrained call, validated with Zod, filtered by the deterministic fabrication guard, and stored under row-level security. Resumes are versioned: applying a suggestion re-checks it on the server and writes a new immutable version.
+
 ## Evaluation
 
 [`eval/`](eval/README.md) measures how well ApplyPilot's fit score agrees with reference judgements on CV–job fit:
@@ -106,7 +133,7 @@ Resumes live in **My resumes** (`/dashboard/resumes`) and are versioned: every e
 
 **PDF text extraction** — uploaded PDF resumes have their text extracted server-side (`unpdf`, a serverless-friendly pdf.js wrapper) and stored on the version alongside the original PDF path, so the resume editor prefills and edits create new text versions. Analyses prefer the parsed/edited text and fall back to the original PDF only when no text exists (e.g. scanned PDFs). Legacy PDF versions without stored text get on-demand extraction on the resume page, with a clear manual-paste fallback if the PDF has no extractable text.
 
-**Factual integrity** — the analysis prompt forbids altering resume facts (dates, companies, titles, locations, degrees, technologies, metrics), and a deterministic post-generation guard (`src/lib/ai/sanitize.ts`) drops any resume suggestion whose rewrite introduces years, metrics, or proper nouns that the original text and resume don't contain, or that moves a dated passage to a year the passage itself doesn't contain (even one found elsewhere in the resume), and scrubs "assumed/corrected date"-style qualifiers from all narrative fields.
+**Factual integrity** — the analysis prompt forbids altering resume facts (dates, companies, titles, locations, degrees, technologies, metrics), and a deterministic post-generation guard (`src/lib/ai/sanitize.ts`) drops any resume suggestion whose rewrite introduces years, metrics, or proper nouns that the original text and resume don't contain, or that changes a passage's own year or metric to one the passage doesn't contain (even one found elsewhere in the resume), drops suggestions that only repeat the original text, and scrubs "assumed/corrected date"-style qualifiers from all narrative fields.
 
 ## Re-score loop
 
