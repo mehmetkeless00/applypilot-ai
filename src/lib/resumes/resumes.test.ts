@@ -65,3 +65,9 @@ describe("loadPdfForResume", () => {
     expect(result.ok).toBe(false);
   });
 });
+
+it("rejects a non-canonical path before downloading a PDF", async () => {
+  store.bytes = await samplePdf("synthetic");
+  const result = await loadPdfForResume(supabase, "owner", "owner/../other/cv.pdf");
+  expect(result.ok).toBe(false);
+});

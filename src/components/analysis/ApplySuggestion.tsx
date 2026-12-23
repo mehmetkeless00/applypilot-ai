@@ -1,5 +1,7 @@
 "use client";
 
+import { createAnalysisRequest } from "@/lib/analysis/request";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
@@ -77,6 +79,7 @@ export function ApplySuggestionButton({
   locale?: Locale;
 }) {
   const router = useRouter();
+  const [submitAnalysis] = useState(() => createAnalysisRequest());
   const messages = getMessages(locale);
   const t = messages.analysis.suggestions;
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -131,7 +134,7 @@ export function ApplySuggestionButton({
     setRescoring(true);
     setRescoreError(null);
     try {
-      const res = await fetch(`/api/analyses/${analysisId}/rescore`, {
+      const res = await submitAnalysis(`/api/analyses/${analysisId}/rescore`, {
         method: "POST",
       });
       const payload = await res.json().catch(() => null);

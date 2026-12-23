@@ -79,7 +79,7 @@ export async function POST(
       outputLanguage:
         requestedLanguage ?? (original.output_language === "tr" ? "tr" : "en"),
       locale,
-    });
+    }, request.headers.get("Idempotency-Key"), { id, requestedLanguage });
     return NextResponse.json({ id: newId });
   } catch (err) {
     return analysisErrorResponse(err, locale);

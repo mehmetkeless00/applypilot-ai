@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { deleteOwned } from "@/lib/resumes/cleanup";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -48,7 +49,7 @@ export async function createResume(
   if (typeof filePath === "string" && filePath) {
     // Validate the PDF and extract its text so the version is editable in
     // the resume editor; the original PDF path is kept alongside.
-    const loaded = await loadPdfForResume(supabase, user.id, filePath);
+    const loaded = await loadPdfForResume(supabase, user.id, filePath, t);
     if (!loaded.ok) {
       return { error: loaded.error };
     }
@@ -63,7 +64,7 @@ export async function createResume(
     input = { content: content.data, source: "paste" as const };
   }
 
-  const created = await createResumeWithVersion(supabase, user.id, title.data, input);
+  const created = await createResumeWithVersion(supabase, title.data, input);
   if (!created) return { error: t.errors.resumeActions.saveFailed };
 
   revalidatePath("/dashboard/resumes");
@@ -120,27 +121,12 @@ export async function renameResume(
 }
 
 export async function deleteResume(formData: FormData) {
-  const { supabase, user } = await requireUser();
-  if (!user) return;
+  const { supabase, user, t } = await requireUser();
+  const id = formData.get("resumeId");
+  if (!user || typeof id !== "string" || !id) return t.errors.deleteFailed;
 
-  const resumeId = formData.get("resumeId");
-  if (typeof resumeId !== "string" || !resumeId) return;
-
-  // Clean up any uploaded PDFs owned by this resume's versions, then delete.
-  // Versions cascade; analyses keep their data (resume_id becomes null).
-  const { data: versions } = await supabase
-    .from("resume_versions")
-    .select("file_path")
-    .eq("resume_id", resumeId);
-  const paths = (versions ?? [])
-    .map((v: { file_path: string | null }) => v.file_path)
-    .filter((p): p is string => Boolean(p));
-
-  await supabase.from("resumes").delete().eq("id", resumeId);
-  if (paths.length > 0) {
-    await supabase.storage.from("resumes").remove(paths);
-  }
-
-  revalidatePath("/dashboard/resumes");
+  const result = await deleteOwned(supabase, user.id, "resume", id);
+  if (result === "failed") return t.errors.deleteFailed;
+  revalidatePath("/dashboard", "layout");
   redirect("/dashboard/resumes");
 }

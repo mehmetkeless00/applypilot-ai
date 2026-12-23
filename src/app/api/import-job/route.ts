@@ -1,14 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { countUsageSince, hourAgo, recordUsage } from "@/lib/billing/usage";
+import { reserveUsage } from "@/lib/billing/usage";
 import { importJobFromUrl, JobImportError } from "@/lib/jobimport/providers";
 import { getMessages } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n/server";
-
-// The importer makes server-side requests to third-party sites on the
-// user's behalf — cap how fast a single account can drive it.
-const IMPORTS_PER_HOUR = 20;
 
 const kindToStatus: Record<JobImportError["kind"], number> = {
   invalid_url: 400,
@@ -48,15 +44,12 @@ export async function POST(request: Request) {
     );
   }
 
-  const attempts = await countUsageSince(supabase, "import", hourAgo());
-  if (attempts >= IMPORTS_PER_HOUR) {
-    return NextResponse.json(
-      { error: t.errors.import.rateLimited },
-      { status: 429 },
-    );
+  const admission = await reserveUsage(
+    supabase, "import", request.headers.get("Idempotency-Key"), parsed.data.url, t,
+  );
+  if (admission.status === "error") {
+    return NextResponse.json({ error: admission.message }, { status: admission.code });
   }
-  // Record the attempt (not just successes) so failures can't be hammered.
-  await recordUsage(supabase, user.id, "import");
 
   try {
     const job = await importJobFromUrl(parsed.data.url);
