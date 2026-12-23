@@ -54,7 +54,7 @@ flowchart LR
   stripe -- "webhook<br/>(idempotent)" --> db
 ```
 
-An analysis request is checked against the plan's monthly quota and hourly rate limit (counted in an append-only usage ledger), sent to Gemini as one schema-constrained call, validated with Zod, filtered by the deterministic fabrication guard, and stored under row-level security. Resumes are versioned: applying a suggestion re-checks it on the server and writes a new immutable version.
+An analysis request reserves a slot against the monthly quota and hourly rate limit, is sent to Gemini as one schema-constrained call, validated with Zod, filtered by the deterministic fabrication guard, and stored under row-level security. Resumes are versioned: applying a suggestion re-checks it on the server and writes a new immutable version.
 
 ## Evaluation
 
@@ -78,7 +78,7 @@ The two are level on the yes/no match decision; Gemini ranks pairs better, most 
 ### 1. Supabase
 
 1. Create a project at [supabase.com/dashboard](https://supabase.com/dashboard).
-2. Open the SQL editor and run every file in [`supabase/migrations/`](supabase/migrations/) **in numeric order** (`0001_init.sql` creates tables/RLS/trigger/storage; later migrations add Phase 2 columns and are safe to run on a live database — they're additive only).
+2. Open the SQL editor and run every file in [`supabase/migrations/`](supabase/migrations/) **in numeric order** on a **new** project. For upgrades through 0013, follow the [coordinated rollout and rollback guide](docs/phase-1-reliability.md).
 3. Copy the project URL and anon key from **Settings → API**.
 
 ### 2. Environment
@@ -163,7 +163,7 @@ The "Import from URL" tab fetches a posting server-side. Greenhouse, Lever, Ashb
 | Free | $0 | 3 |
 | Pro | $12/mo | 50 |
 
-The prices shown in the UI come from `src/lib/billing/plans.ts` — keep the **Stripe price** behind `STRIPE_PRO_PRICE_ID` in sync with the displayed $12/month, since Stripe is what actually charges the card. The same `PLANS` config drives both the UI and server-side quota enforcement — limits are never duplicated or trusted from the client.
+The prices shown in the UI come from `src/lib/billing/plans.ts` — keep the **Stripe price** behind `STRIPE_PRO_PRICE_ID` in sync with the displayed $12/month, since Stripe is what actually charges the card. The UI uses `PLANS`. The database enforces limits in `reserve_usage` using the authenticated profile. Keep the two in sync.
 
 **Billing not configured yet?** The app degrades intentionally: while any Stripe env var is missing (`billingAvailable()` in `src/lib/billing/stripe.ts`), Pro shows as a non-clickable **"Coming soon"** on the landing page, the billing page, and the quota-reached card, checkout requests are refused with a neutral 503 ("Pro subscriptions are not available yet. The Free plan remains fully usable."), and the Free plan keeps working unchanged. Env var names appear only in server logs, never in responses or the UI. Setting all four variables (and redeploying) re-enables real Upgrade/Portal behavior with no code change.
 
@@ -186,7 +186,7 @@ Plan is always derived server-side from the Stripe-reported status (`planFromSub
    `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`.
    Copy the signing secret (`whsec_…`) into `STRIPE_WEBHOOK_SECRET`.
 3. **Env vars** (see `.env.example`): `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRO_PRICE_ID`, `NEXT_PUBLIC_APP_URL`. Missing/placeholder values produce clear server-log errors naming the variable (never its value).
-4. **Run migration** `0008_billing_state.sql` (adds subscription-state columns and the `stripe_events` idempotency table).
+4. **Verify migrations through 0013** for atomic subscription and event updates. See the [rollout guide](docs/phase-1-reliability.md).
 
 ### Local webhook testing (Stripe CLI)
 
@@ -231,7 +231,7 @@ Limits reset on UTC calendar months and are enforced in `/api/analyze` (HTTP 402
 
 ## Security notes
 
-- **Usage ledger** — plan limits and rate limits count `usage_events` (append-only, no update/delete RLS policies), not `analyses`, so deleting analyses doesn't refund quota. Migration `0007_usage_ledger.sql` backfills existing analyses.
+- **Usage ledger** — limits count committed events and active reservations. Deleting an analysis never refunds usage. See [request retries, PDF cleanup and billing recovery](docs/phase-1-reliability.md).
 - **Rate limits** — analyses 10/hour, imports 20/hour (attempts, not successes), exports 60/hour, all per-account on top of monthly plan limits.
 - **Headers** — HSTS, nosniff, frame denial, referrer and permissions policies on every response; a production-only CSP restricts scripts and network destinations (`next.config.ts`).
 - **Uploads** — PDFs are magic-byte verified server-side before being sent to the model; storage paths are prefix-checked against the session user.
@@ -242,7 +242,7 @@ Limits reset on UTC calendar months and are enforced in `/api/analyze` (HTTP 402
 1. Push the repo to GitHub and import it in Vercel.
 2. Set all environment variables from `.env.local` in the Vercel project settings (`NEXT_PUBLIC_APP_URL` = your production URL).
 3. Deploy. Add your production URL to Supabase **Auth → URL Configuration** (site URL + `https://<domain>/auth/callback` redirect).
-4. In Stripe, add a webhook endpoint for `https://<domain>/api/stripe/webhook` subscribed to `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted`, and `invoice.payment_failed`; put its signing secret in `STRIPE_WEBHOOK_SECRET`.
+4. In Stripe, add a webhook endpoint for `https://<domain>/api/stripe/webhook` subscribed to `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, and `invoice.payment_failed`; put its signing secret in `STRIPE_WEBHOOK_SECRET`.
 
 ## Manual verification checklist
 
