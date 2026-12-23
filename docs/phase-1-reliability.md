@@ -153,3 +153,57 @@ sh supabase/tests/concurrency.sh
 These tests exercise PostgreSQL transactions and RLS with stubbed Auth and
 Storage metadata. The Vitest routes mock external services. Neither suite
 covers hosted Supabase, the Storage HTTP service or real payment processing.
+
+## Local Supabase acceptance procedure before cutover
+
+This is an outstanding integration gate. The PostgreSQL fixtures above replace
+Auth and Storage with stubs. **Never run phase1-setup.sql in Supabase.**
+Do not infer HTTP behaviour from the database tests.
+
+1. A test operator provisions a new disposable, unlinked, network-isolated
+   local Supabase stack with the intended Auth, Storage, PostgREST and
+   PostgreSQL versions. Use cached images only, local mail capture, disabled
+   external integrations and no production configuration. Record image
+   versions and migration checksums. Allow only loopback clients and internal
+   container traffic. Stop if the API host is not a literal loopback address,
+   the database is shared, external redirects are enabled, or any user,
+   bucket or application data preexists. Use only ephemeral local credentials.
+   Keep tokens, bodies, paths and keys out of logs.
+2. Exercise two fresh environments. Install 0001–0013 in order for a clean
+   install. Separately install 0001–0010, create two synthetic accounts and
+   seed a legacy analysis, a shared PDF and a legacy stripe_events row.
+   Verify its outcome is null after 0013. Record counts. Apply
+   0011, 0012 and 0013 once each using the local database owner. Respect
+   each file's BEGIN/COMMIT. Check counts, RLS, triggers, policies and
+   grants after each file. Rehearse an aborted transaction before each
+   commit in another disposable copy. Never rerun a committed file.
+3. Use the local anonymous API key and separate non-persistent sessions for
+   A and B. Sign up through Auth using unique example.test addresses,
+   confirm locally, sign in and verify each JWT returns only its own
+   automatically created Free profile. Refresh the session and repeat.
+   Also test no session and an expired token. Never substitute an admin
+   client for an end user. For REST calls send the local API key and the
+   user's bearer token. Confirm the correct tenant from returned data,
+   including after an HTTP 200 or 204 with zero affected rows.
+4. Inspect the local PostgREST schema cache after migration. If needed,
+   request a schema reload locally and retry. POST JSON to
+   /rest/v1/rpc/<function> using the argument names below. Missing RPCs,
+   ambiguous signatures or unintended grants block release.
+
+| Check | Expected observations |
+|---|---|
+| Authenticated A calls reserve_usage with p_kind analysis, p_key and 64-character p_fingerprint | Eight simultaneous distinct keys on an unused Free account yield three reserved and five monthly. With a fresh account and one key, expect one reserved and seven pending. A changed fingerprint conflicts. B can independently reserve the same key. |
+| finish_analysis with p_token, p_analysis, p_title and p_content | Use the synthetic JSON in supabase/tests/phase1.sql. A null analysis releases the slot. After a real ten-minute wait an expired lease can be replaced. Neither the old token nor B can finalize A's lease. An invalid score rolls back all three writes. A lost successful response followed by retry yields one ID and one ledger row. |
+| REST access attempts as A, B and anonymous | No cross-owner profiles, analyses, versions, cleanup or ledger records. No direct reservation access, ledger insert, plan update or Stripe RPC. Reject cross-owner version, PDF and lineage references. Check both HTTP errors and persisted counts. |
+| Storage upload and download | Call prepare_pdf_upload with no arguments. A uploads a generated small PDF to the returned path in private bucket resumes with upsert off. B cannot list, read, overwrite or delete it. A cannot attach a missing file or another owner's path. |
+| Shared file and retention | A calls save_resume(p_title,p_content,p_path) and links an analysis to the same PDF. Storage remove while attached must leave the object downloadable. delete_owned(p_kind,p_id) on the resume preserves the analysis and file. Reverse order in a separate fixture. Last removal queues exactly once. |
+| Interrupted cleanup | Stop before Storage remove, then retry pending_pdf_cleanup as A. Simulate a failed remove and a lost success response separately. Confirm absence via Storage and poll the RPC again. Only confirmed absence clears the queue. Use 51 paths to verify rotation. A fresh unattached draft must survive until 24 h, then qualify. |
+| Mock billing | In this isolated stack only, exercise apply_stripe_event with a local service role and synthetic event arguments from supabase/tests. Concurrent duplicates apply once. A stale delivery cannot overwrite newer state. Equal timestamps can require refresh and a guarded retry. Keep provider reads and signatures mocked in route tests. |
+
+Collect only status codes, aggregate counts, timing and assertions. Treat a
+single isolation failure, missing object, incorrect quota, stale access grant
+or unrecovered queue as a stop condition. Keep writes paused, use the rollback
+section above and repeat with a fresh fixture after correction. Preserve a
+record of passing checks and the matched application SHA before manual
+authorization. No script here installs a stack, changes billing settings,
+contacts providers or applies a remote migration.

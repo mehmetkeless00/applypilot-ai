@@ -78,6 +78,12 @@ Search still uses V1. V2 loses some relevant neighbouring roles and production
 NDCG@5 falls slightly. See the [grouped report](eval/results/matching-v2.md)
 and [experiment log](docs/experiment-log.md) for uncertainty and limitations.
 
+**Experimental V2.1** reaches 0.9197 production-set F1 and 0.7742 full-text
+F1 on the same LLM references after inspecting V2 errors. All decision gains
+are concentrated in the affected CVs. [Grouped metrics](eval/results/matching-v21.md)
+and the [unlabelled human pilot](eval/blind/README.md) explain why the
+[release decision](docs/matching-rollout.md) remains NO-GO.
+
 ## Setup
 
 ### 1. Supabase
