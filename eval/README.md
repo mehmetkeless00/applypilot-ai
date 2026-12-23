@@ -273,3 +273,32 @@ V1 replay check. Regenerate the Markdown report with
 No live collection, Gemini rerun, label editing or threshold selection is
 part of this comparison. Historical data collection is documented in the
 [experiment log](../docs/experiment-log.md).
+
+## V2.1 development panel
+
+See the [comparison](results/matching-v21.md), [human pilot](blind/README.md)
+and [release design](../docs/matching-rollout.md). The existing labels,
+partitions, scores, reference threshold and exclusions stay fixed. V2.1
+uses November 2026 for dated experience. Its evidenceCoverage field is the
+average of known role, known seniority and weighted technical evidence.
+An explicit contradiction is known. The value is not a probability.
+V2 retains its historical confidence column for reproducibility.
+
+Run from the root. The first two checks require ignored snapshots. Default
+V2.1 scoring without --check creates a new CSV only when none exists.
+
+```sh
+node --import tsx eval/scripts/run-matching-v2.ts --check
+node --import tsx eval/scripts/run-matching-v21.ts --check
+python3 -B eval/scripts/report_v21.py
+python3 -B -m unittest discover -s eval/scripts -p 'test*.py'
+```
+
+V2.1 sorts by descending score, demonstrated required count, fewer
+unverified requirements, role points, exact level, demonstrated count,
+coverage and finally ascending listing ID. The rank column is the ordinal
+within a CV across both panels before exclusions. Restricting that order
+to a subset preserves relative order. Only NDCG uses this ordering.
+The report also shows the original pair ID tie break and the expected
+gain under random ties. Search's production relevance gate is outside
+this experiment.
