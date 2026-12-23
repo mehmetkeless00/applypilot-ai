@@ -30,8 +30,13 @@ function seniority(level: ExperienceLevel, title: string, description: string) {
 }
 
 export function scoreListingV2(cv: CandidateV2, listing: Pick<JobListing, "title" | "description">) {
-  const { title, description } = listing;
-  const evidence = candidateEvidence(cv.text);
+  return scoreWithEvidence(cv, listing, candidateEvidence(cv.text));
+}
+
+export function scoreWithEvidence(
+  cv: CandidateV2, { title, description }: Pick<JobListing, "title" | "description">,
+  evidence: ReturnType<typeof candidateEvidence>,
+) {
   const role = assessRole(cv.text, cv.roleKeywords, title, evidence.present);
   const requirements = assessRequirements(title, description, evidence);
   const level = seniority(cv.experienceLevel, title, description);

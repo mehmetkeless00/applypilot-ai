@@ -9,14 +9,14 @@ function skills(text: string) {
   return result;
 }
 
-export function candidateEvidence(text: string) {
+export function candidateEvidence(text: string, weakSignal = /\b(learning|familiar with|beginner|currently studying|ogreniyorum|asinalik|temel duzey)\b/) {
   const present = new Set<string>();
   const weak = new Set<string>();
   const negative = new Set<string>();
   for (const line of text.split(/\n|[;•]|[.!?](?=\s|$)/)) {
     const value = fold(line);
     const bucket = /\b(no experience (with|in)|never used|deneyimim yok|kullanmadim)\b/.test(value)
-      ? negative : /\b(learning|familiar with|beginner|currently studying|ogreniyorum|asinalik|temel duzey)\b/.test(value)
+      ? negative : weakSignal.test(value)
         ? weak : present;
     for (const skill of skills(line)) bucket.add(skill);
   }
