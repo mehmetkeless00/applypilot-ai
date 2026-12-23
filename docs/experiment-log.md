@@ -729,3 +729,53 @@ all other CVs, and the pooled out-of-sample F1 is compared with the fixed
 **Decision:** keep 50 for both systems. A tuned threshold does not
 reliably beat the fixed one on this data, and 50 matches Gemini's own
 rubric (50–74 = "solid foundation, notable gaps").
+
+## E016 — Offline matching V2 (2026-12-23)
+
+The production scorer and its 550 historical scores were preserved. Replaying
+V1 against the frozen local snapshots yielded a byte-identical CSV before
+V2 development. The completed Gemini sample has 100 stored predictions.
+No external model was called. Reference labels remain Claude Opus 5.5
+judgements with no human review. The separate calibration examples were
+excluded.
+
+The deterministic candidate uses role families, related specialties,
+required and optional skills, stated alternatives, seniority and evidence
+coverage. Input restrictions and offline commands are in the
+[evaluation guide](../eval/README.md). Rules were developed with synthetic
+unit cases. The five CV groups and threshold of 50 were fixed before
+comparing predictions. The same CV stays in the same group across datasets.
+There is no learned model, threshold fitting or per-fold optimization.
+Historical aggregate results and the role vocabulary were available during
+development, so the experiment still needs independent prospective validation.
+
+| Measure | V1 | V2 |
+|---|---:|---:|
+| Production precision | 0.6757 | 0.8095 |
+| Production recall | 0.8721 | 0.8895 |
+| Production F1 | 0.7614 | 0.8476 |
+| Neighbour precision | 0.3000 | 0.5714 |
+| Neighbour recall | 0.6316 | 0.4211 |
+| Full-text F1 | 0.6885 | 0.7742 |
+
+All five experimental targets were met on pooled results. In production,
+63 decisions improved and 24 regressed. Of the 15 newly missed positives,
+six had an unverified core technology and three had insufficient role
+evidence. Six of nine new false positives were classified as transferable.
+In the neighbour bucket false positives fell from 28 to 6, with four fewer
+true positives. Production F1 improved in every CV group, but NDCG@5 fell
+from 0.7952 to 0.7874. Averaging tied ranks narrows the drop to 0.0014.
+The German listing subgroup regressed in both sets.
+
+Full-text F1 increased in three groups, tied in one and fell in one.
+The paired 95% CV bootstrap interval for the F1 change includes zero on
+full text. Each full-text group has just two CVs. The confidence bands
+measure available evidence and do not reliably order observed accuracy.
+The [generated report](../eval/results/matching-v2.md) includes every fold,
+language tag, quality group, confusion counts, ranking metrics, paired F1
+intervals, evidence bands and a three-way comparison on the fixed sample.
+
+**Decision** — keep V1 in production. Before a rollout, investigate missed
+transferable work, high-rank ordering and language regressions using new
+examples with independent human review. Preserve the frozen evaluation for
+regression checks.

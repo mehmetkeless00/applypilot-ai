@@ -71,7 +71,12 @@ Result on the same 100 pairs (95% CV-level bootstrap intervals):
 | Heuristic | 0.70 [0.49, 0.89] | 0.87 [0.73, 0.97] | 0.78 [0.62, 0.90] | 0.66 [0.48, 0.80] |
 | Gemini 3.5 Flash-Lite | 0.69 [0.53, 0.83] | 0.87 [0.73, 0.97] | 0.77 [0.63, 0.87] | 0.78 [0.70, 0.85] |
 
-The two are level on the yes/no match decision; Gemini ranks pairs better, most clearly among plausible matches. Both over-match on hard negatives. Every method decision, including what went wrong and what changed, is recorded in [`docs/experiment-log.md`](docs/experiment-log.md).
+**Experimental V2** improves F1 from 0.7614 to 0.8476 on the 429 genuine
+production-set pairs and from 0.6885 to 0.7742 on the 99 full-text pairs.
+On the same 100-pair sample above it scores 0.8462 F1 and 0.7696 Spearman.
+Search still uses V1. V2 loses some relevant neighbouring roles and production
+NDCG@5 falls slightly. See the [grouped report](eval/results/matching-v2.md)
+and [experiment log](docs/experiment-log.md) for uncertainty and limitations.
 
 ## Setup
 
