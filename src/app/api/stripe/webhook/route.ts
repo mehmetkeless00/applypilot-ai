@@ -4,18 +4,6 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { planFromSubscriptionStatus } from "@/lib/billing/plans";
 import { BillingConfigError, getStripe } from "@/lib/billing/stripe";
 
-// Stripe webhook: the single source of truth for subscription state.
-// Design:
-// - Signature is verified against the raw request body.
-// - Idempotent: event IDs are recorded in stripe_events first; a replayed
-//   delivery is acknowledged without reprocessing.
-// - Out-of-order safe: profile writes carry the event's `created` time and
-//   only apply when newer than the last applied event (billing_event_at).
-// - State is derived from Stripe objects (or re-fetched from Stripe for
-//   checkout/invoice events), never from client input. Ownership comes
-//   from the stored customer ID or the session's client_reference_id —
-//   never from an email address.
-
 type ProfileBillingFields = Record<string, string | boolean | null>;
 
 function idOf(
@@ -46,72 +34,6 @@ function subscriptionFields(sub: Stripe.Subscription): ProfileBillingFields {
   };
 }
 
-/**
- * Applies billing fields to the profile owning the Stripe customer,
- * skipping the write when a newer event has already been applied.
- * Returns the number of rows updated.
- */
-async function applyToCustomer(
-  customerId: string,
-  fields: ProfileBillingFields,
-  eventCreatedIso: string,
-): Promise<number> {
-  const admin = createAdminClient();
-  const { data, error } = await admin
-    .from("profiles")
-    .update({ ...fields, billing_event_at: eventCreatedIso })
-    .eq("stripe_customer_id", customerId)
-    .or(`billing_event_at.is.null,billing_event_at.lt.${eventCreatedIso}`)
-    .select("id");
-  if (error) throw error;
-  return data?.length ?? 0;
-}
-
-/** First-time link of a customer to a profile via client_reference_id. */
-async function applyToUserId(
-  userId: string,
-  customerId: string,
-  fields: ProfileBillingFields,
-  eventCreatedIso: string,
-): Promise<number> {
-  const admin = createAdminClient();
-  const { data, error } = await admin
-    .from("profiles")
-    .update({
-      ...fields,
-      stripe_customer_id: customerId,
-      billing_event_at: eventCreatedIso,
-    })
-    .eq("id", userId)
-    .select("id");
-  if (error) throw error;
-  return data?.length ?? 0;
-}
-
-/** Records the event ID; false means it was already processed (retry). */
-async function claimEvent(event: Stripe.Event): Promise<boolean> {
-  const admin = createAdminClient();
-  const { data, error } = await admin
-    .from("stripe_events")
-    .upsert(
-      { id: event.id, type: event.type },
-      { onConflict: "id", ignoreDuplicates: true },
-    )
-    .select("id");
-  if (error) throw error;
-  return (data?.length ?? 0) > 0;
-}
-
-/** Releases a claim after a failed handler so Stripe's retry reprocesses. */
-async function releaseEvent(event: Stripe.Event): Promise<void> {
-  try {
-    const admin = createAdminClient();
-    await admin.from("stripe_events").delete().eq("id", event.id);
-  } catch (err) {
-    console.error(`Failed to release webhook claim for ${event.id}:`, err);
-  }
-}
-
 export async function POST(request: Request) {
   const signature = request.headers.get("stripe-signature");
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -132,138 +54,87 @@ export async function POST(request: Request) {
     event = stripe.webhooks.constructEvent(body, signature, webhookSecret);
   } catch (err) {
     if (err instanceof BillingConfigError) {
-      console.error(err.message);
       return NextResponse.json({ error: "Billing not configured" }, { status: 500 });
     }
-    console.error("Stripe signature verification failed:", err);
+    console.warn("Stripe signature verification failed");
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }
 
-  const eventCreatedIso = new Date(event.created * 1000).toISOString();
-
+  const received = () => NextResponse.json({ received: true });
   try {
-    if (!(await claimEvent(event))) {
-      return NextResponse.json({ received: true, duplicate: true });
-    }
-
+    let customer: string | null;
+    let subscription: string | null;
+    let reference: string | null = null;
+    let sub: Stripe.Subscription | undefined;
     switch (event.type) {
-      // The moment of purchase. Derive real state from the subscription —
-      // never assume "active" (the first payment could be processing).
       case "checkout.session.completed": {
         const session = event.data.object;
-        const customerId = idOf(session.customer);
-        const subscriptionId = idOf(session.subscription);
-        if (!customerId || session.mode !== "subscription" || !subscriptionId) {
-          break;
-        }
-        const sub = await stripe.subscriptions.retrieve(subscriptionId);
-        const fields = subscriptionFields(sub);
-        const updated = await applyToCustomer(customerId, fields, eventCreatedIso);
-        // The customer may not be linked yet (e.g. the pre-checkout profile
-        // write failed) — fall back to the session's client_reference_id,
-        // which we set server-side from the authenticated user.
-        if (updated === 0 && session.client_reference_id) {
-          const linked = await applyToUserId(
-            session.client_reference_id,
-            customerId,
-            fields,
-            eventCreatedIso,
-          );
-          if (linked === 0) {
-            console.warn(
-              `Stripe webhook: no profile for customer ${customerId} or reference ${session.client_reference_id}`,
-            );
-          }
-        }
+        if (session.mode !== "subscription") return received();
+        customer = idOf(session.customer);
+        subscription = idOf(session.subscription);
+        reference = session.client_reference_id;
         break;
       }
-
-      // Creation, renewal, plan change, cancellation-at-period-end, and
-      // the final state after failed payment retries all arrive here.
       case "customer.subscription.created":
-      case "customer.subscription.updated": {
-        const sub = event.data.object;
-        const customerId = idOf(sub.customer as string | { id: string });
-        if (customerId) {
-          const updated = await applyToCustomer(
-            customerId,
-            subscriptionFields(sub),
-            eventCreatedIso,
-          );
-          if (updated === 0) {
-            console.warn(
-              `Stripe webhook: stale or unmatched ${event.type} for customer ${customerId}`,
-            );
-          }
-        }
+      case "customer.subscription.updated":
+      case "customer.subscription.deleted":
+        sub = event.data.object;
+        customer = idOf(sub.customer);
+        subscription = sub.id;
         break;
-      }
-
-      case "customer.subscription.deleted": {
-        const sub = event.data.object;
-        const customerId = idOf(sub.customer as string | { id: string });
-        if (customerId) {
-          await applyToCustomer(
-            customerId,
-            {
-              plan: "free",
-              stripe_subscription_id: null,
-              subscription_status: "canceled",
-              stripe_price_id: null,
-              current_period_start: null,
-              current_period_end: null,
-              cancel_at_period_end: false,
-            },
-            eventCreatedIso,
-          );
-        }
-        break;
-      }
-
-      // Successful renewal payment — refresh state from the subscription
-      // (this is what moves past_due back to active after a retry works).
-      case "invoice.paid": {
-        const invoice = event.data.object;
-        const customerId = idOf(invoice.customer as string | { id: string });
-        const subscriptionId = idOf(
-          invoice.parent?.subscription_details?.subscription,
-        );
-        if (customerId && subscriptionId) {
-          const sub = await stripe.subscriptions.retrieve(subscriptionId);
-          await applyToCustomer(customerId, subscriptionFields(sub), eventCreatedIso);
-        }
-        break;
-      }
-
-      // Grace period: the plan mapping keeps Pro on past_due while Stripe
-      // retries; a final failure arrives as a subscription update/deletion.
+      case "invoice.paid":
       case "invoice.payment_failed": {
         const invoice = event.data.object;
-        const customerId = idOf(invoice.customer as string | { id: string });
-        if (customerId) {
-          await applyToCustomer(
-            customerId,
-            {
-              plan: planFromSubscriptionStatus("past_due"),
-              subscription_status: "past_due",
-            },
-            eventCreatedIso,
-          );
-        }
+        customer = idOf(invoice.customer);
+        subscription = idOf(invoice.parent?.subscription_details?.subscription);
+        if (!subscription) return received(); // One-off invoices confer no access.
         break;
       }
-
       default:
-        break;
+        return received();
     }
-  } catch (err) {
-    // Log the event id/type for support; never the payload or secrets.
-    console.error(`Stripe webhook failed for ${event.type} (${event.id}):`, err);
-    // Release the idempotency claim so the retry actually reprocesses,
-    // then answer non-2xx to make Stripe retry.
-    await releaseEvent(event);
-    return NextResponse.json({ error: "Handler failed" }, { status: 500 });
-  }
+    if (!subscription || !customer) throw new Error("Incomplete event");
 
-  return NextResponse.json({ received: true });
+    const admin = createAdminClient();
+    let refreshedAfter: string | null = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      sub ??= await stripe.subscriptions.retrieve(subscription);
+      if (idOf(sub.customer) !== customer || sub.id !== subscription) {
+        throw new Error("Subscription mismatch");
+      }
+      const fields = subscriptionFields(sub);
+      if (event.type === "customer.subscription.deleted") {
+        Object.assign(fields, {
+          plan: "free", stripe_subscription_id: null, subscription_status: "canceled",
+          stripe_price_id: null, current_period_start: null, current_period_end: null,
+          cancel_at_period_end: false,
+        });
+      }
+      const result: { error: unknown; data: { status?: string; after?: string } | null } = await admin.rpc("apply_stripe_event", {
+        p_id: event.id,
+        p_type: event.type,
+        p_customer: customer,
+        p_reference: reference,
+        p_subscription: subscription,
+        p_sub_created: toIso(sub.created),
+        p_fields: { ...fields, billing_event_at: toIso(event.created) },
+        p_refreshed_after: refreshedAfter,
+      });
+      if (result.error) break;
+      const outcome = result.data;
+      if (outcome?.status === "retry") break;
+      if (outcome?.status === "duplicate") {
+        return NextResponse.json({ received: true, duplicate: true });
+      }
+      if (outcome?.status === "applied" || outcome?.status === "stale") return received();
+      if (outcome?.status !== "refresh" || typeof outcome.after !== "string") break;
+      refreshedAfter = outcome.after;
+      sub = undefined;
+    }
+  } catch {
+    // A failure before commit leaves no claim. A lost response after commit
+    // will be recognized by the same event ID on the next delivery.
+  }
+  console.error(`Stripe processing failed for ${event.type} (${event.id})`);
+  return NextResponse.json({ error: "Handler failed" }, { status: 500 });
 }

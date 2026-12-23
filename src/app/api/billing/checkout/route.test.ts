@@ -34,7 +34,13 @@ vi.mock("@/lib/supabase/admin", () => ({
     from: () => ({
       update: (fields: Record<string, unknown>) => {
         adminUpdates.push(fields);
-        return { eq: async () => ({ error: null }) };
+        return { eq: () => ({
+          is: (column: string, value: null) => {
+            expect(column).toBe("stripe_customer_id");
+            expect(value).toBeNull();
+            return { select: () => ({ single: async () => ({ data: { id: "user-123" }, error: null }) }) };
+          },
+        }) };
       },
     }),
   }),
@@ -160,4 +166,12 @@ describe("POST /api/billing/checkout", () => {
     expect(sessionsCreateMock.mock.calls[0][0].customer).toBe("cus_new");
     expect((await res.json()).url).toBe("https://checkout.stripe.com/s/1");
   });
+});
+
+it("never replaces the customer link when the profile lookup fails", async () => {
+  profileChain.profile = null;
+  const res = await POST(makeRequest());
+  expect(res.status).toBe(503);
+  expect(customersCreateMock).not.toHaveBeenCalled();
+  expect(sessionsCreateMock).not.toHaveBeenCalled();
 });

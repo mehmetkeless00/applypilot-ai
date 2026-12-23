@@ -41,13 +41,16 @@ export async function POST(request: Request) {
     assertBillingConfig(["STRIPE_SECRET_KEY", "STRIPE_PRO_PRICE_ID"]);
     const stripe = getStripe();
 
-    const { data: profile } = await supabase
+    const { data: profile, error: profileError } = await supabase
       .from("profiles")
       .select("plan, stripe_customer_id")
       .eq("id", user.id)
       .single();
 
-    if (normalizePlan(profile?.plan) === "pro") {
+    if (profileError || !profile) {
+      return NextResponse.json({ error: t.errors.billing.checkoutFailed }, { status: 503 });
+    }
+    if (normalizePlan(profile.plan) === "pro") {
       return NextResponse.json(
         { error: t.errors.billing.alreadyPro },
         { status: 400 },
@@ -66,9 +69,12 @@ export async function POST(request: Request) {
       const { error } = await admin
         .from("profiles")
         .update({ stripe_customer_id: customerId })
-        .eq("id", user.id);
+        .eq("id", user.id)
+        .is("stripe_customer_id", null)
+        .select("id")
+        .single();
       if (error) {
-        console.error("Failed to save Stripe customer id:", error);
+        console.error("Failed to link Stripe customer");
         return NextResponse.json(
           { error: t.errors.billing.checkoutFailed },
           { status: 500 },
@@ -100,7 +106,7 @@ export async function POST(request: Request) {
         { status: 503 },
       );
     }
-    console.error("Checkout error:", err);
+    console.error("Checkout failed");
     return NextResponse.json(
       { error: t.errors.billing.checkoutFailed },
       { status: 502 },
