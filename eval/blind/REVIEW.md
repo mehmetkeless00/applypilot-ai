@@ -1,4 +1,13 @@
-# Independent CV review · packet v1
+# CV review · packet v1
+
+**Bu adayı ilk mülakata çağırır mıydın?** Kasım 2026'yı esas al.
+Yalnızca sana verilen 76 vakalık kopyayı kullan. Metindeki ilk vaka
+başlığını CSV'de başlıktan sonraki ilk satırla eşleştir. Kimliği değiştirme.
+Gerçek bir ilan için `non_job` alanına `no`, `grade` alanına 0–3 arasında
+tek bir tam sayı yaz. Belirli bir pozisyon yoksa `yes` yaz ve puanı boş
+bırak. `evidence` alanına kısa gerekçeni, `uncertainty` alanına varsa
+belirsizliği yaz. İletişim bilgisi veya önerilen puan görürsen satırı
+boş bırak ve yalnızca vaka kimliği ile sorun türünü özel olarak bildir.
 
 Use only your coordinator's screened copy with **76 case IDs**. If the
 count differs, stop before reading the cases. If you encounter contact
@@ -25,10 +34,10 @@ Keep the header, order and `case` ID unchanged. Treat all columns as text.
 
 | Grade | Shortlisting guide |
 |---|---|
-| 3 | Directly relevant work at the right level and all essentials met. |
-| 2 | Worth a phone screen. Most essentials met with one notable gap, one level off or relevant duties in an adjacent role. |
-| 1 | Related work with several core gaps or at least two levels off. |
-| 0 | Different profession or a clear conflict with a mandatory licence, degree or language requirement. |
+| 3 · Güçlü | Directly relevant work at the right level and all essentials met. |
+| 2 · Görüşmeye değer | Most essentials met with one notable gap, one level off or relevant duties in an adjacent role. |
+| 1 · Zayıf | Related work with several core gaps or at least two levels off. |
+| 0 · Uyumsuz | Different profession or a clear conflict with a mandatory licence, degree or language requirement. |
 
 ## Keep decisions consistent
 

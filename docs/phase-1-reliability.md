@@ -15,7 +15,9 @@ authenticated user and operation kind. The app hashes the key and validated
 request data. Keep the same input on retries. Missing keys generate independent
 operations for legacy clients. For one hour after submission, a retry with the same path and body
 can reuse a key in the same browser tab. Session storage holds a digest,
-random key and expiry. An acknowledged response clears the entry. Expired
+random key and expiry. The client retains the key after a network failure,
+HTTP 409, a server error or a success response missing its result ID.
+Other responses clear the entry. Expired
 entries are replaced on reuse or discarded at tab close. With storage
 disabled, only in-memory recovery is available. A newly uploaded PDF has a
 new path and is a new request.
@@ -104,7 +106,8 @@ non-2xx deliveries and stale outcomes without storing webhook bodies.
    does not apply SQL. Verify PostgREST sees the new RPC signatures and check
    execution grants. Only service_role should have application access to
    apply_stripe_event. No new environment variable or billing setting is needed.
-4. Release the matching app version. Verify synthetic account isolation, draft
+4. Release the application build compatible with migrations 0011–0013,
+   keeping the V1 matcher active. Verify synthetic account isolation, draft
    upload, shared-file deletion, partial Storage failure, quota rejection and
    mocked webhook redelivery in a non-production environment. Resume traffic
    after verification. Review any missed deliveries through the approved
@@ -153,6 +156,13 @@ sh supabase/tests/concurrency.sh
 These tests exercise PostgreSQL transactions and RLS with stubbed Auth and
 Storage metadata. The Vitest routes mock external services. Neither suite
 covers hosted Supabase, the Storage HTTP service or real payment processing.
+
+On 2026-12-25, the local PostgreSQL 14.12 run passed the upgrade and
+transaction rollback checks for 0011–0013, recovery, ownership and
+`phase1.sql`. Eight distinct requests admitted three and rejected five.
+Eight identical keys admitted one and left seven pending. Eight simulated
+deliveries produced one billing write. Two concurrent reference deletions
+queued one cleanup. The private test cluster was stopped and discarded.
 
 ## Local Supabase acceptance procedure before cutover
 
@@ -215,7 +225,7 @@ contacts providers or applies a remote migration.
 fixtures and mocked route tests. It has no local Supabase stack definition
 or HTTP test runner. No stack, database or provider was contacted.
 
-**Local preflight on 2026-12-24.** Docker, Colima, `psql` and the
+**Local preflight repeated on 2026-12-25.** Docker, Colima, `psql` and the
 Supabase JS clients were present. No configured local Docker socket was
 available, no listener was visible on the default local ports 54321/54322,
 and the Supabase CLI, PostgREST, GoTrue and Storage API executables were

@@ -1,7 +1,7 @@
 # Human review pilot, version 1
 
-Status **unlabelled**. No scores have been generated for this panel. No
-reviewers have been contacted. These eight short fictional profiles were
+Status **unlabelled**. No scores have been generated for this panel.
+The one-case walkthrough has no recorded judgement. These eight short fictional profiles were
 written for this pilot. They include four English and four Turkish profiles.
 All jobs carry the English snapshot tag. This is a test of the review
 process with new pairings, not a population estimate.
@@ -10,6 +10,45 @@ process with new pairings, not a population estimate.
 `eval/work/blind-v1/` private and out of circulation. Only the two
 `eval/work/blind-v1-screened/` packets are intended for reviewers.
 Each has the same 76 cases. Four cases await a human decision.
+
+## Yerel deneme · A paketi
+
+Bu bölüm kendi iş akışını denemek isteyen koordinatör içindir. Bu sayfayı
+gören kişinin denemesi bağımsız insan doğrulaması sayılmaz. Bağımsız
+inceleyiciye yalnızca kendi paketinin özel kopyasını ve [puanlama
+yönergesini](REVIEW.md) ver.
+
+1. **Oku** — `eval/work/blind-v1-screened/A/cases.txt` dosyasını yerel bir
+   düz metin editöründe aç. Özgün paketi değiştirme.
+2. **Yanıtla** — `eval/work/pilot-A/answers.csv` çalışma kopyasını aç.
+   Sütunları metin olarak içe aktar. Başlıktan sonraki ilk satır 1. vaka,
+   son satır 76. vakadır. Sıralama yapma. Her satırdaki `case` kimliğini
+   metindeki `=== … ===` başlığıyla eşleştir.
+3. **Kaydet ve ara ver** — Kasım 2026 itibarıyla ilk mülakata çağırıp
+   çağırmayacağını değerlendir. Bir satırı doldurup UTF-8 CSV olarak
+   kaydet. Sonraki oturumda bildirdiğin sorunlu satırları atlayarak
+   ilk boş `non_job` hücresinden devam et. Buluta veya Git'e yükleme.
+
+İlk kurulum için proje kökünde aşağıdaki komutu çalıştır. Mevcut bir
+çalışma kopyası varsa doğrudan onu aç. Komut var olan dizine yazmaz.
+
+```sh
+(
+  set -eu
+  umask 077
+  src=eval/work/blind-v1-screened/A
+  dst=eval/work/pilot-A
+  test -s "$src/cases.txt" && test -s "$src/answers.csv" || exit 1
+  git check-ignore -q "$dst/answers.csv"
+  mkdir "$dst"
+  cp "$src/answers.csv" "$dst/answers.csv"
+)
+```
+
+Filtrelenmiş paket eksikse dur. Özgün 80 vakalık dosyaları kullanma.
+`npm run review` geçmiş etiketleri gösterir ve Git'teki dosyalara yazar.
+
+## Frozen panel design
 
 The source is the same historical listing pool. Exclude all production,
 full-text and calibration job IDs, normalized company/title pairs and
@@ -65,6 +104,11 @@ not enforce filesystem isolation. Historical Python reports join labels
 after prediction. Keep private answers outside the scoring workspace.
 
 ## Coordinator protocol
+
+Run commands from the project root. Each packet follows its own
+deterministic order (ascending SHA-256 of the reviewer letter followed
+by the case ID). The matching CSV row follows the text order. Never
+compare A and B by row number.
 
 1. Verify the frozen manifest with `python3 -B eval/scripts/blind_panel.py`.
    The screened packets already exist locally. On a fresh machine with the
