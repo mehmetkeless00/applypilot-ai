@@ -1,5 +1,7 @@
 "use client";
 
+import { createAnalysisRequest } from "@/lib/analysis/request";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -25,6 +27,7 @@ export function RegenerateLanguageNotice({
   locale?: Locale;
 }) {
   const router = useRouter();
+  const [submitAnalysis] = useState(() => createAnalysisRequest());
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -36,7 +39,7 @@ export function RegenerateLanguageNotice({
     setError(null);
     setLimitHit(false);
     try {
-      const res = await fetch(`/api/analyses/${analysisId}/rescore`, {
+      const res = await submitAnalysis(`/api/analyses/${analysisId}/rescore`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ outputLanguage: targetLanguage }),

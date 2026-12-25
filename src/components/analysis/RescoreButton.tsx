@@ -1,5 +1,7 @@
 "use client";
 
+import { createAnalysisRequest } from "@/lib/analysis/request";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -17,6 +19,7 @@ export function RescoreButton({
   locale?: Locale;
 }) {
   const router = useRouter();
+  const [submitAnalysis] = useState(() => createAnalysisRequest());
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [limitHit, setLimitHit] = useState(false);
@@ -27,7 +30,7 @@ export function RescoreButton({
     setError(null);
     setLimitHit(false);
     try {
-      const res = await fetch(`/api/analyses/${analysisId}/rescore`, {
+      const res = await submitAnalysis(`/api/analyses/${analysisId}/rescore`, {
         method: "POST",
       });
       const payload = await res.json().catch(() => null);

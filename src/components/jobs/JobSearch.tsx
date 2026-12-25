@@ -1,5 +1,7 @@
 "use client";
 
+import { createAnalysisRequest } from "@/lib/analysis/request";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -59,6 +61,7 @@ export function JobSearch({
   locale?: Locale;
 }) {
   const router = useRouter();
+  const [submitAnalysis] = useState(() => createAnalysisRequest());
   const t = getMessages(locale).jobs;
   const tCommon = getMessages(locale).common;
   const languageNames = getMessages(locale).newAnalysis.languageNames;
@@ -206,7 +209,7 @@ export function JobSearch({
     setAnalyzeError(null);
     setLimitHit(false);
     try {
-      const res = await fetch("/api/jobs/analyze", {
+      const res = await submitAnalysis("/api/jobs/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

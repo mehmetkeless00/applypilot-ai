@@ -132,7 +132,7 @@ export const tr: Messages = {
       {
         title: "İstediğiniz an silin",
         description:
-          "Herhangi bir CV'yi veya analizi tek tıkla kaldırın — dosyalar dahil.",
+          "CV ve analizleri ayrı ayrı silin. PDF’ler, son bağlantıları kaldırıldığında silme sırasına alınır.",
       },
     ],
     faqTitle: "Sık sorulan sorular",
@@ -249,7 +249,7 @@ export const tr: Messages = {
     regenerateConfirmBody:
       "Aynı ilan ve CV ile Türkçe çıktı dilinde yeni bir analiz çalıştırır. Aylık kotanızdan bir analiz kullanır; mevcut analiz korunur.",
     regenerating: "Yeniden oluşturuluyor…",
-    deleteConfirm: "Bu analiz silinsin mi? Bu işlem geri alınamaz.",
+    deleteConfirm: "Bu analiz kalıcı olarak silinsin mi? Kayıtlı CV’ler, diğer analizler ve kullandıkları PDF’ler korunur. Kullanım hakkı iade edilmez.",
     exportPdf: "PDF indir",
     exportDocx: "DOCX indir",
     downloadFullReport: "Tam raporu indir (PDF)",
@@ -570,7 +570,7 @@ export const tr: Messages = {
       save: "Kaydet",
     },
     deleteButton: "CV'yi sil",
-    deleteConfirm: "Bu CV ve tüm sürümleri silinsin mi? Geçmiş analizler korunur.",
+    deleteConfirm: "Bu CV ve tüm sürümleri silinsin mi? Geçmiş analizlerde CV metni, PDF ve üretilen içerik kalabilir. Bu analizleri ayrıca silin.",
   },
   billing: {
     title: "Abonelik",
@@ -640,6 +640,14 @@ export const tr: Messages = {
     notAuthenticated: "Oturum açılmamış",
     invalidRequest: "Form alanlarını kontrol edip tekrar deneyin.",
     analysisNotFound: "Analiz bulunamadı",
+    deleteFailed: "Silme işlemi doğrulanamadı. Lütfen tekrar deneyin.",
+    cleanupUnknown: "PDF temizleme durumu doğrulanamadı.",
+    cleanupPending: "Kullanılmayan PDF dosyalarının temizlenmesi bekleniyor.",
+    retryCleanup: "Temizlemeyi tekrar dene",
+    quotaUnavailable: "Kullanımınız doğrulanamadı. Lütfen daha sonra tekrar deneyin.",
+    requestPending: "Bu istek hâlâ işleniyor. Biraz sonra tekrar deneyin.",
+    requestConflict: "Bu istek anahtarı daha önce kullanıldı. Yeni bir istek başlatın.",
+    exportLimit: "Dışa aktarma sınırına ulaştınız. Bir saat sonra tekrar deneyin.",
     quotaFree: (limit, proLimit) =>
       `Bu ayki ${limit} ücretsiz analizin tamamını kullandınız. Ayda ${proLimit} analiz için Pro'ya yükseltin.`,
     quotaPro: (limit) =>

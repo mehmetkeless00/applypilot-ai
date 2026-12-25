@@ -127,8 +127,8 @@ const OTHER_KNOWN_PLACES = [
 
 /**
  * Hard remote/location filter. On-site searches are already scoped to the
- * chosen country by the provider request itself (Adzuna's country path,
- * Jooble for Turkey), so this only matters for remote searches.
+ * chosen country by Adzuna. Turkey has no on-site provider.
+ * Only remote searches need this extra check.
  */
 export function isRemoteLocationCompatible(
   filters: JobSearchFilters,

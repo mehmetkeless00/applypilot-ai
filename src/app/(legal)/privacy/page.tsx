@@ -42,7 +42,8 @@ const content: Record<Locale, LegalContent> = {
         heading: "Retention and deletion",
         body: [
           "Your data is retained while your account is active so your history and score progress keep working.",
-          "You can delete any resume, resume version (via resume deletion), or analysis at any time from the dashboard — associated files are removed from storage.",
+          "Deleting a saved resume removes all its versions. Past analyses can retain resume text, PDF references and generated content. Delete each related analysis separately. Deleting an analysis leaves saved resumes and other analyses intact. We retain usage and request identifiers for quota and duplicate prevention.",
+          "PDF cleanup is queued when the last version or analysis stops using a file. Unattached uploads become eligible after 24 hours. If cleanup is pending, use Retry cleanup in the dashboard.",
           "To delete your entire account and all associated data, contact us at the address below and we'll complete the deletion within 30 days.",
         ],
       },
@@ -93,7 +94,8 @@ const content: Record<Locale, LegalContent> = {
         heading: "Saklama ve silme",
         body: [
           "Verileriniz, geçmişinizin ve puan ilerlemenizin çalışmaya devam etmesi için hesabınız etkin olduğu sürece saklanır.",
-          "Herhangi bir CV'yi, CV sürümünü (CV silme yoluyla) veya analizi istediğiniz an panelden silebilirsiniz — ilişkili dosyalar depolamadan kaldırılır.",
+          "Kayıtlı bir CV’yi sildiğinizde tüm sürümleri silinir. Geçmiş analizlerde CV metni, PDF bağlantıları ve üretilen içerik kalabilir. İlgili her analizi ayrıca silin. Bir analizi sildiğinizde kayıtlı CV’ler ve diğer analizler korunur. Kota takibi ve yinelenen işlemleri önlemek için kullanım kayıtları ve istek tanımlayıcıları saklanır.",
+          "Bir PDF’yi kullanan son sürüm veya analiz silindiğinde dosya temizleme sırasına alınır. Hiçbir kayda bağlanmayan yüklemeler 24 saat sonra temizlenebilir. Bekleyen dosyalar için paneldeki Temizlemeyi tekrar dene düğmesini kullanın.",
           "Hesabınızın tamamını ve tüm ilişkili verileri silmek için aşağıdaki adresten bize ulaşın; silme işlemini 30 gün içinde tamamlarız.",
         ],
       },

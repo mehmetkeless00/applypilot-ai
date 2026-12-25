@@ -4,7 +4,7 @@ interface RecordedUpdate {
   fields: Record<string, unknown>;
   filterCol: string;
   filterVal: string;
-  orFilter?: string;
+  reference: string | null;
 }
 
 const { constructEventMock, retrieveMock, state } = vi.hoisted(() => ({
@@ -14,8 +14,9 @@ const { constructEventMock, retrieveMock, state } = vi.hoisted(() => ({
     seenEvents: new Set<string>(),
     updates: [] as RecordedUpdate[],
     customerMatches: 1, // rows matched when updating by stripe_customer_id
-    linkMatches: 1, // rows matched when linking by profile id
-    released: [] as string[],
+    retry: false,
+    stale: false,
+    refresh: false,
   },
 }));
 
@@ -29,50 +30,26 @@ vi.mock("@/lib/billing/stripe", () => ({
 
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
-    from: (table: string) => {
-      if (table === "stripe_events") {
-        return {
-          upsert: (row: { id: string }) => ({
-            select: async () => {
-              if (state.seenEvents.has(row.id)) return { data: [], error: null };
-              state.seenEvents.add(row.id);
-              return { data: [{ id: row.id }], error: null };
-            },
-          }),
-          delete: () => ({
-            eq: async (_col: string, id: string) => {
-              state.seenEvents.delete(id);
-              state.released.push(id);
-              return { error: null };
-            },
-          }),
-        };
+    rpc: async (name: string, params: {
+      p_id: string; p_customer: string; p_reference: string | null;
+      p_fields: Record<string, unknown>; p_refreshed_after: string | null;
+    }) => {
+      expect(name).toBe("apply_stripe_event");
+      if (state.seenEvents.has(params.p_id)) return { data: { status: "duplicate" } };
+      if (!state.customerMatches && !params.p_reference) return { error: {} };
+      if (state.retry) return { data: { status: "retry" } };
+      if (state.refresh && params.p_refreshed_after !== "evt_previous") {
+        return { data: { status: "refresh", after: "evt_previous" } };
       }
-      // profiles
-      return {
-        update: (fields: Record<string, unknown>) => ({
-          eq: (col: string, val: string) => {
-            const record: RecordedUpdate = { fields, filterCol: col, filterVal: val };
-            state.updates.push(record);
-            return {
-              or: (filter: string) => {
-                record.orFilter = filter;
-                return {
-                  select: async () => ({
-                    data:
-                      state.customerMatches > 0 ? [{ id: "profile-1" }] : [],
-                    error: null,
-                  }),
-                };
-              },
-              select: async () => ({
-                data: state.linkMatches > 0 ? [{ id: "profile-1" }] : [],
-                error: null,
-              }),
-            };
-          },
-        }),
-      };
+      state.seenEvents.add(params.p_id);
+      if (state.stale) return { data: { status: "stale" } };
+      state.updates.push({
+        fields: { ...params.p_fields, stripe_customer_id: params.p_customer },
+        filterCol: state.customerMatches ? "stripe_customer_id" : "id",
+        filterVal: state.customerMatches ? params.p_customer : params.p_reference ?? "",
+        reference: params.p_reference,
+      });
+      return { data: { status: "applied" } };
     },
   }),
 }));
@@ -86,6 +63,7 @@ const proSubscription = {
   id: "sub_1",
   customer: "cus_1",
   status: "active",
+  created: EVENT_CREATED - 60,
   cancel_at_period_end: false,
   items: {
     data: [
@@ -121,9 +99,10 @@ beforeEach(() => {
   retrieveMock.mockResolvedValue(proSubscription);
   state.seenEvents.clear();
   state.updates.length = 0;
-  state.released.length = 0;
+  state.retry = false;
+  state.stale = false;
+  state.refresh = false;
   state.customerMatches = 1;
-  state.linkMatches = 1;
 });
 
 describe("POST /api/stripe/webhook — verification", () => {
@@ -169,7 +148,7 @@ describe("POST /api/stripe/webhook — checkout.session.completed", () => {
     expect(update.fields.current_period_end).toBe(
       new Date(1_754_600_000 * 1000).toISOString(),
     );
-    expect(update.orFilter).toContain("billing_event_at");
+    expect(update.reference).toBe("user-1");
   });
 
   it("falls back to client_reference_id when the customer is unlinked", async () => {
@@ -260,8 +239,11 @@ describe("POST /api/stripe/webhook — invoices", () => {
   });
 
   it("marks past_due but keeps pro on invoice.payment_failed", async () => {
+    retrieveMock.mockResolvedValue({ ...proSubscription, status: "past_due" });
     constructEventMock.mockReturnValue(
-      makeEvent("invoice.payment_failed", { customer: "cus_1" }),
+      makeEvent("invoice.payment_failed", {
+        customer: "cus_1", parent: { subscription_details: { subscription: "sub_1" } },
+      }),
     );
     expect((await POST(makeRequest())).status).toBe(200);
     expect(profileUpdates()[0].fields).toMatchObject({
@@ -287,21 +269,19 @@ describe("POST /api/stripe/webhook — idempotency and ordering", () => {
     );
     await POST(makeRequest());
     const update = profileUpdates()[0];
-    expect(update.orFilter).toBe(
-      `billing_event_at.is.null,billing_event_at.lt.${EVENT_CREATED_ISO}`,
-    );
     expect(update.fields.billing_event_at).toBe(EVENT_CREATED_ISO);
   });
 
-  it("acknowledges stale/unmatched events with 200 so Stripe stops retrying", async () => {
-    state.customerMatches = 0;
+  it("acknowledges stale events without a profile write", async () => {
+    state.stale = true;
     constructEventMock.mockReturnValue(
       makeEvent("customer.subscription.updated", proSubscription),
     );
     expect((await POST(makeRequest())).status).toBe(200);
+    expect(state.updates).toHaveLength(0);
   });
 
-  it("releases the idempotency claim when a handler fails, so the retry reprocesses", async () => {
+  it("leaves no idempotency claim when a handler fails, so the retry reprocesses", async () => {
     retrieveMock.mockRejectedValue(new Error("stripe down"));
     constructEventMock.mockReturnValue(
       makeEvent("checkout.session.completed", {
@@ -311,9 +291,9 @@ describe("POST /api/stripe/webhook — idempotency and ordering", () => {
       }, "evt_fail"),
     );
     expect((await POST(makeRequest())).status).toBe(500);
-    expect(state.released).toContain("evt_fail");
+    expect(state.seenEvents.has("evt_fail")).toBe(false);
 
-    // Retry succeeds and is processed (claim was released).
+    // Retry succeeds and is processed.
     retrieveMock.mockResolvedValue(proSubscription);
     expect((await POST(makeRequest())).status).toBe(200);
     expect(profileUpdates()).toHaveLength(1);
@@ -324,4 +304,56 @@ describe("POST /api/stripe/webhook — idempotency and ordering", () => {
     expect((await POST(makeRequest())).status).toBe(200);
     expect(state.updates).toHaveLength(0);
   });
+});
+
+it("retries an unmatched subscription until the customer link exists", async () => {
+  state.customerMatches = 0;
+  constructEventMock.mockReturnValue(makeEvent("customer.subscription.updated", proSubscription));
+  expect((await POST(makeRequest())).status).toBe(500);
+  expect(state.seenEvents.size).toBe(0);
+  state.customerMatches = 1;
+  expect((await POST(makeRequest())).status).toBe(200);
+});
+
+it("never grants Pro for an unrelated failed invoice", async () => {
+  constructEventMock.mockReturnValue(makeEvent("invoice.payment_failed", { customer: "cus_1" }));
+  expect((await POST(makeRequest())).status).toBe(200);
+  expect(profileUpdates()).toHaveLength(0);
+});
+
+it("does not acknowledge a concurrent retry while the first checkout is interrupted", async () => {
+  constructEventMock.mockReturnValue(makeEvent("checkout.session.completed", {
+    mode: "subscription", customer: "cus_1", subscription: "sub_1",
+  }));
+  retrieveMock.mockRejectedValue(new Error("offline"));
+  const results = await Promise.all([POST(makeRequest()), POST(makeRequest())]);
+  expect(results.map(r => r.status)).toEqual([500, 500]);
+  expect(state.seenEvents.size).toBe(0);
+});
+
+it("refreshes the same-second subscription and passes the observed event back", async () => {
+  state.refresh = true;
+  constructEventMock.mockReturnValue(makeEvent("customer.subscription.updated", proSubscription));
+  retrieveMock.mockResolvedValue({ ...proSubscription, status: "unpaid" });
+  expect((await POST(makeRequest())).status).toBe(200);
+  expect(retrieveMock).toHaveBeenCalledOnce();
+  expect(profileUpdates()[0].fields.plan).toBe("free");
+});
+
+it("rejects a customer mismatch before committing", async () => {
+  constructEventMock.mockReturnValue(makeEvent("checkout.session.completed", {
+    mode: "subscription", customer: "cus_other", subscription: "sub_1",
+  }));
+  expect((await POST(makeRequest())).status).toBe(500);
+  expect(state.seenEvents.size).toBe(0);
+});
+
+it("requests redelivery until the replacement subscription is linked", async () => {
+  state.retry = true;
+  constructEventMock.mockReturnValue(makeEvent("customer.subscription.updated", proSubscription));
+  expect((await POST(makeRequest())).status).toBe(500);
+  expect(state.seenEvents.size).toBe(0);
+  state.retry = false;
+  expect((await POST(makeRequest())).status).toBe(200);
+  expect(state.updates).toHaveLength(1);
 });

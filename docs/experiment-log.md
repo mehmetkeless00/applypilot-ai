@@ -729,3 +729,104 @@ all other CVs, and the pooled out-of-sample F1 is compared with the fixed
 **Decision:** keep 50 for both systems. A tuned threshold does not
 reliably beat the fixed one on this data, and 50 matches Gemini's own
 rubric (50–74 = "solid foundation, notable gaps").
+
+## E016 — Offline matching V2 (2026-12-23)
+
+The production scorer and its 550 historical scores were preserved. Replaying
+V1 against the frozen local snapshots yielded a byte-identical CSV before
+V2 development. The completed Gemini sample has 100 stored predictions.
+No external model was called. Reference labels remain Claude Opus 5.5
+judgements with no human review. The separate calibration examples were
+excluded.
+
+The deterministic candidate uses role families, related specialties,
+required and optional skills, stated alternatives, seniority and evidence
+coverage. Input restrictions and offline commands are in the
+[evaluation guide](../eval/README.md). Rules were developed with synthetic
+unit cases. The five CV groups and threshold of 50 were fixed before
+comparing predictions. The same CV stays in the same group across datasets.
+There is no learned model, threshold fitting or per-fold optimization.
+Historical aggregate results and the role vocabulary were available during
+development, so the experiment still needs independent prospective validation.
+
+| Measure | V1 | V2 |
+|---|---:|---:|
+| Production precision | 0.6757 | 0.8095 |
+| Production recall | 0.8721 | 0.8895 |
+| Production F1 | 0.7614 | 0.8476 |
+| Neighbour precision | 0.3000 | 0.5714 |
+| Neighbour recall | 0.6316 | 0.4211 |
+| Full-text F1 | 0.6885 | 0.7742 |
+
+All five experimental targets were met on pooled results. In production,
+63 decisions improved and 24 regressed. Of the 15 newly missed positives,
+six had an unverified core technology and three had insufficient role
+evidence. Six of nine new false positives were classified as transferable.
+In the neighbour bucket false positives fell from 28 to 6, with four fewer
+true positives. Production F1 improved in every CV group, but NDCG@5 fell
+from 0.7952 to 0.7874. Averaging tied ranks narrows the drop to 0.0014.
+The German listing subgroup regressed in both sets.
+
+Full-text F1 increased in three groups, tied in one and fell in one.
+The paired 95% CV bootstrap interval for the F1 change includes zero on
+full text. Each full-text group has just two CVs. The confidence bands
+measure available evidence and do not reliably order observed accuracy.
+The [generated report](../eval/results/matching-v2.md) includes every fold,
+language tag, quality group, confusion counts, ranking metrics, paired F1
+intervals, evidence bands and a three-way comparison on the fixed sample.
+
+**Decision** — keep V1 in production. Before a rollout, investigate missed
+transferable work, high-rank ordering and language regressions using new
+examples with independent human review. Preserve the frozen evaluation for
+regression checks.
+
+## E017 — V2.1 error analysis (2026-12-24)
+
+Development on the existing panel. The new rules were informed by raw
+examples and reference rationales. This invalidates a blind interpretation
+of the scores. No labels, thresholds, CV assignments, non-job flags,
+Gemini predictions or V1/V2 predictions changed. No model fitting.
+
+### All 24 new V2 errors on production
+
+The [replay](../eval/results/matching-v21.md) gives each grade, score and
+decision. Identifiers below refer to the production panel only.
+
+| V2 error and pair numbers | Cause and outcome in V2.1 |
+|---|---|
+| FN 052, 116, 135, 288, 376, 432 | One missing runtime capped even a demonstrated primary stack. Mixed titles can retain partial credit. Explicit body requirements and conjunctions remain binding. Peer framework slash lists are treated as choices. 288 still lacks the requested frontend evidence. |
+| FN 088, 327, 436 | A Dutch title was unrecognized and the adjacent-role rule overlooked SQL reporting work. Now require reporting evidence on both sides when a description exists. 327 remains below threshold. |
+| FN 095, 274 | The word learning in Machine Learning marked a real skill as weak. Corrected in V2.1. |
+| FN 295, 413 | Only current intent and the first heading counted. Recent completed work now needs a dated role lasting at least a year, ending within three years, with action and skill evidence. Both recover. English month formats only. |
+| FN 389 | Data engineering and ML shared a demonstrated named NLP specialization. The adjacency cap previously ignored it. |
+| FN 395 | A quantitative internship is still ambiguous for a software student. No unsupported role inference added. |
+| FP 003, 321 | French core development requirement missed and basic Kotlin credited as proficiency. Both recover. |
+| FP 081, 337 | AI full-stack title without corresponding breadth. 081 and 337 recover. |
+| FP 172, 232, 246, 280 | General software transfer hid platform or simultaneous level and domain gaps. 172 and 232 recover. API specialization and the GenAI gateway remain unresolved for 246 and 280. |
+| FP 367 | Marketing management title matched a junior specialist. A management gap now caps the score. |
+
+The first V2.1 pass had production F1 0.9041. All five new false positives
+(028, 168, 193, 249, 401) transferred reporting experience on title alone.
+Requiring support from descriptive text removed those five but also lost
+two provisional recoveries (327, 382). Separate synthetic tests exposed
+a wrapped skill name and an independent requirement lost after an OR list.
+Both parser fixes are included in the final pass. No threshold sweep or
+selection of a better subset. Short text, incomplete translations, weak
+evidence spanning multiple terms and heuristic slash alternatives remain risks.
+
+Production F1 reached 0.9197. V2.1 recovered 12 of 15 FN and 7 of 9 FP
+from the V2 regressions. All 26 corrections against V2 occur among the
+15 affected CVs. The other 15 CVs have identical decisions. This post-hoc
+slice is descriptive. Four similar German pharmacy internships share a
+department acronym and a single CV. They amplify one correction. Perfect
+German and French production F1 is fragile. German full-text still misses
+explicit language constraints, including f-012. French full-text has no
+reference positives. There are no Turkish-tagged jobs.
+
+Full-text binary decisions did not change against V2. Spearman and neighbour
+ranking declined. The expected random-tie NDCG exceeds V2.1's deterministic
+ordering on production. Ranking gains over V1 survive the old pair-ID rule,
+but no universal tie-breaking advantage is established. The paired bootstrap
+measures sampling variation conditional on this panel, excluding judge bias,
+shared listing effects between CVs and development feedback. Keep V1 active.
+The [blind pilot](../eval/blind/README.md) has no human grades yet.

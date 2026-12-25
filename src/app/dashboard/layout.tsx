@@ -1,3 +1,4 @@
+import { retryCleanup } from "./actions";
 import { signOut } from "@/app/(auth)/actions";
 import { createClient } from "@/lib/supabase/server";
 import { DashboardNav } from "@/components/dashboard/DashboardNav";
@@ -15,6 +16,8 @@ export default async function DashboardLayout({
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  const { data: pending, error } = await supabase.from("pdf_cleanup")
+    .select("ready_at").lte("ready_at", new Date().toISOString()).limit(1);
   const locale = await getLocale();
   const t = getMessages(locale);
 
@@ -46,6 +49,12 @@ export default async function DashboardLayout({
       >
         {t.common.demoNotice}
       </p>
+      {(error || pending?.length) ? (
+        <form action={retryCleanup} className="px-4 py-2 text-center text-sm">
+          <span role="status">{error ? t.errors.cleanupUnknown : t.errors.cleanupPending}</span>{" "}
+          <button type="submit" className="min-h-10 underline">{t.errors.retryCleanup}</button>
+        </form>
+      ) : null}
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">{children}</main>
     </div>
   );

@@ -2,8 +2,10 @@
 
 **Status: complete (2026-07-09).** M1 `8f54262` · M2 `c2a7951` · M3 `414ebb9` ·
 M4 `d670600` · M5 `f5ef554`. Final gate: 82 tests, lint, typecheck, build all green.
-Run migrations `0002`–`0004` in the Supabase SQL editor (numeric order) to activate
-ATS keywords, resume suggestions, and billing on a live database.
+
+Historical feature plan. Its test totals and migration assumptions apply
+to the July build only. For the current candidate see the
+[reliability guide](phase-1-reliability.md) and [matching decision](matching-rollout.md).
 
 Baseline: tag `pre-phase-2` (verified: 30 tests, lint, typecheck, build).
 All changes are additive and backward compatible; existing analyses keep rendering
@@ -124,6 +126,6 @@ each milestone: run the suite + typecheck; fix before proceeding. Final gate:
 
 ## Rollback
 
-`git reset --hard pre-phase-2` (code). Migrations are additive (new columns/tables
-only) so existing data is never destroyed; rolling back code without rolling back
-migrations is safe.
+The original rollback assumed additive migrations. Since 0011, older
+builds can miss usage writes. Follow the [current rollback procedure](phase-1-reliability.md#rollback)
+and keep affected writes paused until compatibility is verified.

@@ -1,5 +1,9 @@
 # Labelling guide
 
+**Historical reference protocol.** This guide includes scored examples
+and a different non-job rule. For the screened pilot use only the
+[reviewer handout](blind/REVIEW.md) and your assigned packet.
+
 You are answering one question per pair:
 
 > **If I were the recruiter for this job, how likely is it that I would
@@ -271,7 +275,8 @@ required-core-framework rule (cal-04) and the listing-quality definitions.
 
 ### Future human audit (not active)
 
-The review tool (`npm run review`) is kept for a possible audit. If one is
+The review tool (`npm run review`) writes directly to the historical label
+files. Use a disposable copy for any separately approved audit. If one is
 run: read the listing and the CV before the draft; accept the draft or
 assign a different `label`; fill in `reviewed_change` and `labelled_at`;
 review at most 60 pairs per sitting; never look at a system's score

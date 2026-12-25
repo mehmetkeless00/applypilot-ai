@@ -1,5 +1,7 @@
 "use client";
 
+import { createAnalysisRequest } from "@/lib/analysis/request";
+
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -90,6 +92,8 @@ export function NewAnalysisForm({
   locale?: Locale;
 }) {
   const router = useRouter();
+  const [submitAnalysis] = useState(() => createAnalysisRequest());
+  const uploaded = useRef<{ file: File; path: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const hasSavedResumes = savedResumes.length > 0;
   const t = getMessages(locale).newAnalysis;
@@ -186,23 +190,27 @@ export function NewAnalysisForm({
       let resumeFilePath: string | undefined;
 
       if (resumeMode === "upload" && file) {
-        const supabase = createClient();
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
-        if (!user) throw new Error(t.errors.sessionExpired);
+        if (uploaded.current?.file !== file) {
+          const supabase = createClient();
+          const {
+            data: { user },
+          } = await supabase.auth.getUser();
+          if (!user) throw new Error(t.errors.sessionExpired);
 
-        const path = `${user.id}/${crypto.randomUUID()}.pdf`;
-        const { error: uploadError } = await supabase.storage
-          .from("resumes")
-          .upload(path, file, { contentType: "application/pdf" });
-        if (uploadError) {
-          throw new Error(t.errors.uploadFailed);
+          const { data: path, error: draftError } = await supabase.rpc("prepare_pdf_upload");
+          if (draftError || typeof path !== "string") throw new Error(t.errors.uploadFailed);
+          const { error: uploadError } = await supabase.storage
+            .from("resumes")
+            .upload(path, file, { contentType: "application/pdf" });
+          if (uploadError) {
+            throw new Error(t.errors.uploadFailed);
+          }
+          uploaded.current = { file, path };
         }
-        resumeFilePath = path;
+        resumeFilePath = uploaded.current.path;
       }
 
-      const response = await fetch("/api/analyze", {
+      const response = await submitAnalysis("/api/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
