@@ -158,7 +158,8 @@ covers hosted Supabase, the Storage HTTP service or real payment processing.
 
 This is an outstanding integration gate. The PostgreSQL fixtures above replace
 Auth and Storage with stubs. **Never run phase1-setup.sql in Supabase.**
-Do not infer HTTP behaviour from the database tests.
+Do not infer HTTP behaviour from the database tests. For the first pass,
+see the [minimum local HTTP check](#minimum-local-http-check).
 
 1. A test operator provisions a new disposable, unlinked, network-isolated
    local Supabase stack with the intended Auth, Storage, PostgREST and
@@ -207,3 +208,53 @@ section above and repeat with a fresh fixture after correction. Preserve a
 record of passing checks and the matched application SHA before manual
 authorization. No script here installs a stack, changes billing settings,
 contacts providers or applies a remote migration.
+
+### Minimum local HTTP check
+
+**Pending at the Phase 2.2 checkpoint.** The repository has SQL and shell
+fixtures and mocked route tests. It has no local Supabase stack definition
+or HTTP test runner. No stack, database or provider was contacted.
+
+**Local preflight on 2026-12-24.** Docker, Colima, `psql` and the
+Supabase JS clients were present. No configured local Docker socket was
+available, no listener was visible on the default local ports 54321/54322,
+and the Supabase CLI, PostgREST, GoTrue and Storage API executables were
+absent from PATH. Cached images could not be verified. No isolated stack
+was available for HTTP tests. A standalone PostgreSQL instance is unsuitable.
+
+Before retrying, check free space and inspect Docker context metadata
+locally. Only inspect running containers and cached image versions via
+a verified local Unix socket. Never fall back to the selected context,
+start a download or probe an unidentified listener. Confirm that Auth,
+PostgREST, Storage and PostgreSQL all belong to the same disposable
+environment. A CLI alone or open ports do not establish isolation.
+
+1. Apply the isolation checks in step 1 above **before connecting**. Use
+   a clean environment outside the app with no inherited credentials,
+   project link or `.env.local`. Pin both API and database endpoints to
+   the disposable stack's literal loopback addresses and ports. Disable
+   redirects, proxies and outbound traffic. Stop if cached components,
+   endpoint ownership or isolation cannot be verified. Never use a
+   default PostgreSQL socket, a remote fallback or a download.
+2. Begin with the clean install through 0013 and the Auth and schema
+   checks in steps 3–4. Use direct local HTTP calls with separate A/B
+   sessions. Verify A sees its own profile and cannot read B's, and an
+   anonymous request sees neither. Check the stored state after each probe.
+3. Reserve one analysis as A. Require `reserved`, then `pending` on
+   repeating the key and fingerprint. B's attempt to finish A's token
+   must return null with zero writes. Finish as A with the existing
+   SQL fixture's synthetic payload. Repeat `finish_analysis` with the
+   same token and verify the same ID. Repeating `reserve_usage` must now
+   return `replay` with that ID. Require one analysis and one usage
+   event. Never call an AI endpoint.
+4. As A, prepare, upload and attach one small test PDF via `save_resume`.
+   Verify B cannot download or remove it and A can still download it.
+   Delete the sole reference with `delete_owned`, remove the queued object
+   via Storage and confirm `pending_pdf_cleanup` clears it after absence.
+   Verify ordinary users cannot execute `apply_stripe_event`.
+
+Stop on any mismatch. Keep only the aggregate evidence described above
+and discard the isolated fixture. Before acceptance, repeat the full
+matrix on fresh clean and upgrade fixtures, including aborted migrations,
+concurrency, expiry, shared files, cleanup recovery and local synthetic
+billing RPCs. Keep Stripe fully mocked. A short pass leaves these gates open.

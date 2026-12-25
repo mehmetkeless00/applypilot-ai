@@ -8,6 +8,13 @@ from metrics import ROOT, DATA, read_csv
 
 PANEL = ROOT / "blind"
 MANIFEST = PANEL / "manifest.json"
+# Coordinator holds apply only to exports. The frozen panel remains intact.
+REVIEW_HOLDS = frozenset({
+    "7715b3d095f9ec8b",  # Possible email and phone
+    "4dc63ce2f51bf62e",  # Possible contact name
+    "56942fa7aee7d461",  # Possible name with title
+    "aa597a582ed5a7ed",  # Score-like wording in source text
+})
 
 
 def digest(value):
@@ -60,7 +67,9 @@ def prepare():
 
 
 def packet(directory, cases, reviewer):
-    directory.mkdir(parents=True, exist_ok=False)
+    if REVIEW_HOLDS.intersection(cases):
+        raise ValueError("Packet includes a case on hold")
+    directory.mkdir(mode=0o700, parents=True, exist_ok=False)
     order = sorted(cases, key=lambda case: digest(reviewer + case))
     with (directory / "cases.txt").open("x") as text, (directory / "answers.csv").open("x", newline="") as answers:
         writer = csv.writer(answers)
@@ -70,10 +79,20 @@ def packet(directory, cases, reviewer):
             writer.writerow([case, "", "", "", ""])
 
 
+def review_packets(directory, cases):
+    if len(cases) != 80 or not REVIEW_HOLDS.issubset(cases):
+        raise ValueError("Review holds do not match panel v1")
+    released = {key: body for key, body in cases.items() if key not in REVIEW_HOLDS}
+    directory.mkdir(mode=0o700, parents=True, exist_ok=False)
+    for reviewer in ("A", "B"):
+        packet(directory / reviewer, released, reviewer)
+    return len(released)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--freeze", action="store_true")
-    parser.add_argument("--packets", action="store_true")
+    parser.add_argument("--packets", action="store_true", help="Export only cases outside coordinator holds")
     args = parser.parse_args()
     cases, manifest = prepare()
     if args.freeze:
@@ -82,7 +101,7 @@ if __name__ == "__main__":
             target.write("\n")
     if manifest != json.loads(MANIFEST.read_text()):
         raise ValueError("Panel drift")
-    if args.packets:
-        for reviewer in ("A", "B"):
-            packet(ROOT / "work" / "blind-v1" / reviewer, cases, reviewer)
     print(f"{len(cases)} unlabelled cases verified")
+    if args.packets:
+        count = review_packets(ROOT / "work" / "blind-v1-screened", cases)
+        print(f"{count} cases per packet, {len(REVIEW_HOLDS)} on hold")

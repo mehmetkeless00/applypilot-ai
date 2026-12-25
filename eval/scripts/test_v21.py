@@ -51,3 +51,28 @@ class PanelTests(unittest.TestCase):
             self.assertEqual((target / "cases.txt").read_text().strip(), "=== opaque ===\nsynthetic")
             with self.assertRaises(FileExistsError):
                 blind.packet(target, {}, "A")
+
+    def test_review_holds_exclude_text_and_answer_rows_in_both_packets(self):
+        ids = {r["case"] for r in json.loads(blind.MANIFEST.read_text())}
+        cases = {key: "withheld" if key in blind.REVIEW_HOLDS else "synthetic" for key in ids}
+        with tempfile.TemporaryDirectory() as root:
+            target = Path(root) / "screened"
+            with self.assertRaises(ValueError):
+                blind.packet(target, {"7715b3d095f9ec8b": "withheld"}, "A")
+            self.assertFalse(target.exists())
+            self.assertEqual(blind.review_packets(target, cases), 76)
+            self.assertEqual(set(cases), ids)
+            for reviewer in ("A", "B"):
+                directory = target / reviewer
+                text = (directory / "cases.txt").read_text()
+                self.assertNotIn("withheld", text)
+                with (directory / "answers.csv").open() as source:
+                    rows = list(csv.reader(source))[1:]
+                expected = sorted(ids - blind.REVIEW_HOLDS, key=lambda key: blind.digest(reviewer + key))
+                self.assertEqual(rows, [[key, "", "", "", ""] for key in expected])
+                self.assertEqual(text, "".join(f"\n=== {key} ===\nsynthetic\n" for key in expected))
+            with self.assertRaises(FileExistsError):
+                blind.review_packets(target, cases)
+            cases["unexpected"] = cases.pop(next(iter(blind.REVIEW_HOLDS)))
+            with self.assertRaises(ValueError):
+                blind.review_packets(Path(root) / "drift", cases)
