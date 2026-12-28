@@ -1,0 +1,34 @@
+[
+  {
+    "query": "backend engineer", "level": "mid", "adjacent": "platform engineer|devops|full.stack",
+    "text": "Backend engineer. Four years building billing services in Go and PostgreSQL. I designed idempotent HTTP endpoints and wrote integration tests for message consumers. Supported releases on AWS using an existing Terraform setup. I have only studied Java."
+  },
+  {
+    "query": "frontend developer", "level": "senior", "adjacent": "designer|mobile|full.stack",
+    "text": "Kıdemli ön yüz geliştirici. Yedi yıldır e-ticaret projelerinde çalışıyorum. Son üç yılda Vue ve TypeScript ile ödeme ekranlarını geliştirdim, erişilebilirlik incelemelerini ve Playwright testlerini yönettim. Önceki işimde Angular kullandım. React öğreniyorum."
+  },
+  {
+    "query": "data analyst", "level": "junior", "adjacent": "data scientist|data engineer",
+    "text": "Junior data analyst. Eighteen months at a food distributor. Built SQL views for order cancellations and weekly Power BI reports. Checked source quality with Python scripts and presented results to branch managers. A university project used scikit-learn. I have never operated a data pipeline."
+  },
+  {
+    "query": "data scientist", "level": "mid", "adjacent": "data analyst|machine learning|data engineer",
+    "text": "Veri bilimci. Üç yıldır üretim talebini tahmin eden Python modelleri geliştiriyorum. İstatistiksel deneyler tasarladım ve sonuçları SQL ile doğruladım. Raporlama ekibine Tableau panoları hazırladım. Eğitim sırasında PyTorch kullandım, canlı sistemde model sunmadım."
+  },
+  {
+    "query": "marketing", "level": "mid", "adjacent": "sales|product manager",
+    "text": "Marketing specialist since 2023. Planned paid search and email campaigns, reconciled acquisition costs against CRM exports and ran conversion tests. Sales associate from May 2020 to March 2023. Managed renewals and small accounts, without staff responsibility."
+  },
+  {
+    "query": "mobile", "titles": "mobile|android|ios", "level": "mid", "adjacent": "frontend|front.end|full.stack",
+    "text": "Mobil uygulama geliştirici. Dört yıllık Android deneyimim var. Kotlin ve Jetpack Compose ile çevrimdışı saha formları geliştirdim. Mağaza sürümlerini ve hata takibini üstlendim. Swift ile üretim deneyimim yok."
+  },
+  {
+    "query": "software engineer", "level": "junior", "adjacent": "qa|quality assurance|devops",
+    "text": "Junior software engineer, 14 months. Maintain a C# inventory application and SQL Server schema. Added regression tests to the existing NUnit suite and fixed a cache bug. Paired with an operations engineer on one deployment. No experience with Kubernetes."
+  },
+  {
+    "query": "designer", "level": "senior", "adjacent": "product manager|frontend|front.end",
+    "text": "Kıdemli ürün tasarımcısı. Altı yıldır mobil ve web arayüzleri tasarlıyorum. Figma tasarım sistemi kurdum. Kullanıcı görüşmeleri, prototipler ve kullanılabilirlik testlerinden sorumluyum. Ürün yöneticisiyle yol haritasını gözden geçirdim. HTML ve CSS temel düzeyde."
+  }
+]

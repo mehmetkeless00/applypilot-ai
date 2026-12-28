@@ -1,6 +1,8 @@
+import { getMessages } from "@/lib/i18n";
+import { getLocale } from "@/lib/i18n/server";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { countUsageSince, hourAgo, recordUsage } from "@/lib/billing/usage";
+import { reserveUsage } from "@/lib/billing/usage";
 import {
   exportFilename,
   isExportDoc,
@@ -15,9 +17,6 @@ const contentTypes = {
   pdf: "application/pdf",
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 } as const;
-
-// Document generation is CPU-bound — cap per-account throughput.
-const EXPORTS_PER_HOUR = 60;
 
 export async function GET(
   request: Request,
@@ -47,17 +46,16 @@ export async function GET(
     );
   }
 
-  const attempts = await countUsageSince(supabase, "export", hourAgo());
-  if (attempts >= EXPORTS_PER_HOUR) {
-    return NextResponse.json(
-      { error: "Export limit reached — try again in an hour." },
-      { status: 429 },
-    );
+  const t = getMessages(await getLocale());
+  const { id } = await params;
+  const admission = await reserveUsage(
+    supabase, "export", request.headers.get("Idempotency-Key"), { id, format, doc }, t,
+  );
+  if (admission.status === "error") {
+    return NextResponse.json({ error: admission.message }, { status: admission.code });
   }
-  await recordUsage(supabase, user.id, "export");
 
   // RLS already scopes the query to the caller's rows.
-  const { id } = await params;
   const { data } = await supabase
     .from("analyses")
     .select("*")

@@ -1,17 +1,11 @@
+import { isOwnedPdfPath } from "@/lib/resumes/path";
 import { ApiError } from "@google/genai";
 import { NextResponse } from "next/server";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { analyze, AnalysisRefusedError, AIConfigError, AITimeoutError, MODEL } from "@/lib/ai/analyze";
 import { sanitizeAnalysisResult } from "@/lib/ai/sanitize";
-import { normalizePlan, PLANS } from "@/lib/billing/plans";
+import { reserveUsage } from "@/lib/billing/usage";
 import {
-  countUsageSince,
-  hourAgo,
-  monthStartUtc,
-  recordUsage,
-} from "@/lib/billing/usage";
-import {
-  createResumeWithVersion,
   fetchLatestVersion,
   fetchVersion,
 } from "@/lib/resumes/resumes";
@@ -20,8 +14,6 @@ import { DEFAULT_LOCALE, getMessages, type Locale } from "@/lib/i18n";
 
 // Shared analysis execution used by POST /api/analyze and the re-score
 // route: plan limits, resume resolution, the AI call, and the insert.
-
-export const ANALYSES_PER_HOUR = 10;
 
 /** A request-level failure with a user-facing message and HTTP status. */
 export class AnalysisRequestError extends Error {
@@ -55,34 +47,39 @@ export async function executeAnalysis(
   supabase: SupabaseClient,
   user: User,
   input: ExecuteAnalysisInput,
+  key: string | null = null,
+  requestPayload: unknown = input,
 ): Promise<{ id: string }> {
   const t = getMessages(input.locale ?? DEFAULT_LOCALE);
-  // Monthly plan limit (free 3 / pro 50), reset on UTC calendar months.
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("plan")
-    .eq("id", user.id)
-    .single();
-  const plan = normalizePlan(profile?.plan);
-  const monthlyLimit = PLANS[plan].analysesPerMonth;
-  // Usage comes from the append-only ledger, so deleting analyses
-  // doesn't refund quota.
-  const monthCount = await countUsageSince(supabase, "analysis", monthStartUtc());
-  if (monthCount >= monthlyLimit) {
-    throw new AnalysisRequestError(
-      plan === "free"
-        ? t.errors.quotaFree(monthlyLimit, PLANS.pro.analysesPerMonth)
-        : t.errors.quotaPro(monthlyLimit),
-      402,
-    );
+  const admission = await reserveUsage(supabase, "analysis", key, requestPayload, t);
+  if (admission.status === "error") {
+    throw new AnalysisRequestError(admission.message, admission.code);
   }
+  if (admission.status === "replay") return { id: admission.id };
+  if (admission.status !== "reserved") throw new AnalysisRequestError(t.errors.quotaUnavailable, 503);
 
-  // Simple per-user anti-abuse rate limit.
-  const hourCount = await countUsageSince(supabase, "analysis", hourAgo());
-  if (hourCount >= ANALYSES_PER_HOUR) {
-    throw new AnalysisRequestError(t.errors.rateLimited, 429);
+  try {
+    return await runReservedAnalysis(supabase, user, input, admission.token);
+  } catch (err) {
+    try {
+      const { error } = await supabase.rpc("finish_analysis", {
+        p_token: admission.token, p_analysis: null, p_title: null, p_content: null,
+      });
+      if (error) console.warn("Usage release failed. Lease will expire.");
+    } catch {
+      console.warn("Usage release unavailable. Lease will expire.");
+    }
+    throw err;
   }
+}
 
+async function runReservedAnalysis(
+  supabase: SupabaseClient,
+  user: User,
+  input: ExecuteAnalysisInput,
+  token: string,
+) {
+  const t = getMessages(input.locale ?? DEFAULT_LOCALE);
   // Resolve the resume source: a saved resume's latest version, or the
   // text/PDF provided inline with the request.
   let resumeText = input.resumeText;
@@ -115,7 +112,7 @@ export async function executeAnalysis(
   let resumePdfBase64: string | undefined;
   let parsedPdfText: string | null = null;
   if (resumeFilePath) {
-    if (!resumeFilePath.startsWith(`${user.id}/`)) {
+    if (!isOwnedPdfPath(user.id, resumeFilePath)) {
       throw new AnalysisRequestError(t.errors.invalidResumeFile, 400);
     }
     const { data: file, error: downloadError } = await supabase.storage
@@ -133,24 +130,6 @@ export async function executeAnalysis(
     // Best-effort text: feeds the anti-fabrication corpus and, when the
     // resume is saved to the library, makes the version editable.
     parsedPdfText = await extractPdfText(bytes);
-  }
-
-  // Optionally save an inline resume to the library before analyzing.
-  if (!input.resumeId && input.saveResumeTitle && (resumeText || resumeFilePath)) {
-    const created = await createResumeWithVersion(
-      supabase,
-      user.id,
-      input.saveResumeTitle,
-      {
-        content: resumeText ?? parsedPdfText ?? undefined,
-        filePath: resumeFilePath,
-        source: resumeFilePath ? "pdf" : "paste",
-      },
-    );
-    if (created) {
-      resumeId = created.resumeId;
-      resumeVersionId = created.versionId;
-    }
   }
 
   const outputLanguage = input.outputLanguage ?? "en";
@@ -177,10 +156,12 @@ export async function executeAnalysis(
     resumeText ?? parsedPdfText ?? undefined,
   );
 
-  const { data: row, error: insertError } = await supabase
-    .from("analyses")
-    .insert({
-      user_id: user.id,
+  const title = input.resumeId ? null : input.saveResumeTitle ?? null;
+  const { data: id, error } = await supabase.rpc("finish_analysis", {
+    p_token: token,
+    p_title: title,
+    p_content: title ? resumeText ?? parsedPdfText : null,
+    p_analysis: {
       job_title: input.jobTitle,
       company: input.company ?? null,
       job_description: input.jobDescription,
@@ -199,18 +180,12 @@ export async function executeAnalysis(
       ats_keywords: result.ats_keywords,
       resume_suggestions: result.resume_suggestions,
       model: servedBy,
-    })
-    .select("id")
-    .single();
-
-  if (insertError || !row) {
-    console.error("Failed to save analysis:", insertError);
+    },
+  });
+  if (error || typeof id !== "string" || !id) {
     throw new AnalysisRequestError(t.errors.saveFailed, 500);
   }
-
-  await recordUsage(supabase, user.id, "analysis");
-
-  return { id: row.id };
+  return { id };
 }
 
 /** Maps execution errors (request-level and AI-provider) to responses. */
@@ -223,9 +198,9 @@ export function analysisErrorResponse(
     return NextResponse.json({ error: err.message }, { status: err.status });
   }
   if (err instanceof AIConfigError) {
-    console.error(err.message);
+    console.error("AI provider not configured");
     return NextResponse.json(
-      { error: "The AI service is not configured on the server. Set GEMINI_API_KEY and restart." },
+      { error: t.errors.aiError },
       { status: 500 },
     );
   }
@@ -233,14 +208,14 @@ export function analysisErrorResponse(
     return NextResponse.json({ error: t.errors.refused }, { status: 422 });
   }
   if (err instanceof AITimeoutError) {
-    console.warn(err.message);
+    console.warn("Analysis timed out");
     return NextResponse.json({ error: t.errors.aiBusy }, { status: 504 });
   }
   if (err instanceof ApiError) {
     if (err.status === 401 || err.status === 403) {
-      console.error("Gemini auth error — check GEMINI_API_KEY:", err.message);
+      console.error("AI provider rejected credentials");
       return NextResponse.json(
-        { error: "The server's AI credentials were rejected. Check GEMINI_API_KEY." },
+        { error: t.errors.aiError },
         { status: 500 },
       );
     }
@@ -249,20 +224,20 @@ export function analysisErrorResponse(
     }
     if (err.status === 503) {
       // Model overloaded ("high demand"); temporary, so tell the user to retry.
-      console.warn("Gemini overloaded (503):", err.message);
+      console.warn("Gemini overloaded (503)");
       return NextResponse.json({ error: t.errors.aiBusy }, { status: 503 });
     }
     if (err.status === 404) {
       // The configured model was retired or is closed to this project.
-      console.error(`Gemini model unavailable (${MODEL}) — update MODEL in src/lib/ai/analyze.ts:`, err.message);
+      console.error(`Gemini model unavailable (${MODEL})`);
       return NextResponse.json({ error: t.errors.aiError }, { status: 502 });
     }
-    console.error("Gemini API error:", err.status, err.message);
+    console.error("Gemini API error:", err.status);
     return NextResponse.json({ error: t.errors.aiError }, { status: 502 });
   }
   if (err instanceof TypeError && err.message.includes("fetch")) {
     return NextResponse.json({ error: t.errors.aiUnreachable }, { status: 502 });
   }
-  console.error("Unexpected analyze error:", err);
+  console.error("Unexpected analyze error");
   return NextResponse.json({ error: t.errors.generic }, { status: 500 });
 }

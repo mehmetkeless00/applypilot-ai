@@ -36,7 +36,8 @@ export function NewResumeForm({ locale = "en" }: { locale?: Locale }) {
             data: { user },
           } = await supabase.auth.getUser();
           if (!user) return { error: errs.sessionExpired };
-          const path = `${user.id}/${crypto.randomUUID()}.pdf`;
+          const { data: path, error: draftError } = await supabase.rpc("prepare_pdf_upload");
+          if (draftError || typeof path !== "string") return { error: errs.uploadFailed };
           const { error } = await supabase.storage
             .from("resumes")
             .upload(path, file, { contentType: "application/pdf" });

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import * as v1 from "@/lib/jobs/match";
 import type { JobSearchOutcome } from "@/lib/jobs/types";
 
 const { getUserMock, versionState, usageInserts, searchJobsMock } = vi.hoisted(() => ({
@@ -156,6 +157,30 @@ describe("POST /api/jobs/search", () => {
     );
     // SAP is required by the second listing but absent from the CV.
     expect(payload.listings[1].match.missingRequirements).toContain("SAP");
+  });
+
+  it.each(["shadow", "candidate"])("keeps V1 when a client requests %s", async (mode) => {
+    const baseline = await POST(makeRequest(validBody));
+    expect(baseline.status).toBe(200);
+    const score = vi.spyOn(v1, "scoreListing");
+    searchJobsMock.mockClear();
+    try {
+      const request = new Request(`http://localhost/api/jobs/search?mode=${mode}&engine=v2.1`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Matching-Mode": mode },
+        body: JSON.stringify({ ...validBody, mode, engine: "v2.1", revision: "v2.1" }),
+      });
+      const response = await POST(request);
+      expect(response.status).toBe(200);
+      expect(await response.text()).toBe(await baseline.text());
+      expect(score).toHaveBeenCalledTimes(outcome.listings.length);
+      expect(searchJobsMock).toHaveBeenCalledTimes(1);
+      const filters = searchJobsMock.mock.calls[0][0];
+      for (const field of ["mode", "engine", "revision"]) expect(filters).not.toHaveProperty(field);
+      expect(usageInserts).toHaveLength(0);
+    } finally {
+      score.mockRestore();
+    }
   });
 
   it("consumes no analysis quota and never echoes CV content or credentials", async () => {

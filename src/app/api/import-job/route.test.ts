@@ -10,15 +10,12 @@ const { getUserMock, usageChain, usageInserts, importMock } = vi.hoisted(() => (
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
     auth: { getUser: getUserMock },
-    from: () => ({
-      select: () => ({
-        eq: () => ({ gte: async () => ({ count: usageChain.count }) }),
-      }),
-      insert: (payload: Record<string, unknown>) => {
-        usageInserts.push(payload);
-        return { error: null };
-      },
-    }),
+    rpc: async (name: string, params: { p_kind: string }) => {
+      if (name !== "reserve_usage" || params.p_kind !== "import") throw new Error("Unexpected RPC");
+      if (usageChain.count >= 20) return { data: { status: "hourly" } };
+      usageInserts.push({ user_id: "user-123", kind: params.p_kind });
+      return { data: { status: "recorded" } };
+    },
   }),
 }));
 

@@ -1,3 +1,4 @@
+import { analysisRpc } from "@/lib/billing/usage-fixture";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
@@ -24,28 +25,9 @@ const {
 
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
+    rpc: (...args: Parameters<typeof rpc>) => rpc(...args),
     auth: { getUser: getUserMock },
     from: (table: string) => {
-      if (table === "profiles") {
-        return {
-          select: () => ({
-            eq: () => ({
-              single: async () => ({ data: { plan: "pro" }, error: null }),
-            }),
-          }),
-        };
-      }
-      if (table === "usage_events") {
-        return {
-          select: () => ({
-            eq: () => ({ gte: async () => ({ count: usageState.count }) }),
-          }),
-          insert: (payload: Record<string, unknown>) => {
-            usageInserts.push(payload);
-            return { error: null };
-          },
-        };
-      }
       if (table === "resume_versions") {
         return {
           select: () => ({
@@ -64,20 +46,11 @@ vi.mock("@/lib/supabase/server", () => ({
       }
       // analyses
       return {
-        select: (cols: string, opts?: { count?: string }) => {
-          if (opts?.count) {
-            return { gte: async () => ({ count: 0 }) };
-          }
-          return {
-            eq: () => ({
-              single: async () => ({ data: analysisChain.row, error: null }),
-            }),
-          };
-        },
-        insert: (payload: Record<string, unknown>) => {
-          insertPayloads.push(payload);
-          return { select: () => ({ single: insertSingleMock }) };
-        },
+        select: () => ({
+          eq: () => ({
+            single: async () => ({ data: analysisChain.row, error: null }),
+          }),
+        }),
       };
     },
     storage: {
@@ -125,7 +98,9 @@ function makeRequest(body?: unknown) {
   });
 }
 
+let rpc: ReturnType<typeof analysisRpc>;
 beforeEach(() => {
+  rpc = analysisRpc(() => ({ ...usageState, plan: "pro" }), insertPayloads, insertSingleMock, usageInserts);
   getUserMock.mockResolvedValue({ data: { user: { id: "user-123" } } });
   analysisChain.row = { ...baseAnalysis };
   versionChain.version = null;

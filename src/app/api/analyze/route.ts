@@ -36,7 +36,7 @@ export async function POST(request: Request) {
     const { id } = await executeAnalysis(supabase, user, {
       ...parsed.data,
       locale,
-    });
+    }, request.headers.get("Idempotency-Key"), parsed.data);
     return NextResponse.json({ id });
   } catch (err) {
     return analysisErrorResponse(err, locale);

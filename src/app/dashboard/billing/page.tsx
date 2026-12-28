@@ -32,11 +32,12 @@ export default async function BillingPage({
       )
       .eq("id", user!.id)
       .single(),
-    countUsageSince(supabase, "analysis", monthStartUtc()),
+    countUsageSince(supabase, "analysis", monthStartUtc()).catch(() => null),
   ]);
 
   const locale = await getLocale();
   const t = getMessages(locale).billing;
+  if (!profile) return <p role="alert">{getMessages(locale).errors.quotaUnavailable}</p>;
   const summary = subscriptionSummary(profile, locale);
   const plan = summary.plan;
   const available = billingAvailable();
@@ -87,11 +88,15 @@ export default async function BillingPage({
       <Card>
         <CardTitle>{t.usage}</CardTitle>
         <div className="mt-4">
-          <UsageIndicator
-            used={used}
-            limit={PLANS[plan].analysesPerMonth}
-            label={t.usageLabel}
-          />
+          {used === null ? (
+            <p role="alert">{getMessages(locale).errors.quotaUnavailable}</p>
+          ) : (
+            <UsageIndicator
+              used={used}
+              limit={PLANS[plan].analysesPerMonth}
+              label={t.usageLabel}
+            />
+          )}
         </div>
         <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
           {t.usageHint}

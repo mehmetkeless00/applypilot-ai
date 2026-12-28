@@ -1,3 +1,4 @@
+import { analysisRpc } from "@/lib/billing/usage-fixture";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
@@ -22,28 +23,9 @@ const {
 
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
+    rpc: (...args: Parameters<typeof rpc>) => rpc(...args),
     auth: { getUser: getUserMock },
     from: (table: string) => {
-      if (table === "profiles") {
-        return {
-          select: () => ({
-            eq: () => ({
-              single: async () => ({ data: { plan: "free" }, error: null }),
-            }),
-          }),
-        };
-      }
-      if (table === "usage_events") {
-        return {
-          select: () => ({
-            eq: () => ({ gte: async () => ({ count: usageState.count }) }),
-          }),
-          insert: (payload: Record<string, unknown>) => {
-            usageInserts.push(payload);
-            return { error: null };
-          },
-        };
-      }
       if (table === "resume_versions") {
         // fetchVersion chains select().eq().eq().maybeSingle().
         return {
@@ -57,12 +39,7 @@ vi.mock("@/lib/supabase/server", () => ({
         };
       }
       // analyses
-      return {
-        insert: (payload: Record<string, unknown>) => {
-          insertPayloads.push(payload);
-          return { select: () => ({ single: insertSingleMock }) };
-        },
-      };
+      throw new Error("Unexpected table " + table);
     },
   }),
 }));
@@ -120,7 +97,9 @@ function validBody(overrides: Record<string, unknown> = {}) {
   };
 }
 
+let rpc: ReturnType<typeof analysisRpc>;
 beforeEach(() => {
+  rpc = analysisRpc(() => ({ ...usageState, plan: "free" }), insertPayloads, insertSingleMock, usageInserts);
   getUserMock.mockResolvedValue({ data: { user: { id: "user-123" } } });
   versionState.row = {
     id: VERSION_ID,

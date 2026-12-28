@@ -129,7 +129,7 @@ export const en = {
       {
         title: "Delete anytime",
         description:
-          "Remove any resume or analysis with one click — files included.",
+          "Delete resumes and analyses separately. PDFs are queued for removal after their last use.",
       },
     ],
     faqTitle: "Frequently asked questions",
@@ -249,7 +249,7 @@ export const en = {
     regenerateConfirmBody:
       "This runs a fresh analysis of the same job and resume with English output. It uses one analysis from your monthly quota; the original analysis is kept.",
     regenerating: "Regenerating…",
-    deleteConfirm: "Delete this analysis? This cannot be undone.",
+    deleteConfirm: "Permanently delete this analysis? Saved resumes, other analyses and PDFs they use will remain. Usage will still count.",
     exportPdf: "Export PDF",
     exportDocx: "Export DOCX",
     downloadFullReport: "Download full report (PDF)",
@@ -570,7 +570,7 @@ export const en = {
       save: "Save",
     },
     deleteButton: "Delete resume",
-    deleteConfirm: "Delete this resume and all versions? Past analyses are kept.",
+    deleteConfirm: "Delete this resume and all versions? Past analyses may still contain resume text, PDF files and generated content. Delete those analyses separately.",
   },
   billing: {
     title: "Billing",
@@ -639,6 +639,14 @@ export const en = {
     notAuthenticated: "Not authenticated",
     invalidRequest: "Check the form fields and try again.",
     analysisNotFound: "Analysis not found",
+    deleteFailed: "We couldn't confirm deletion. Please try again.",
+    cleanupUnknown: "We couldn't verify PDF cleanup.",
+    cleanupPending: "Cleanup of unused PDF uploads is pending.",
+    retryCleanup: "Retry cleanup",
+    quotaUnavailable: "We couldn't verify your usage. Please try again later.",
+    requestPending: "This request is still running. Try again shortly.",
+    requestConflict: "This request key has already been used. Start a new request.",
+    exportLimit: "Export limit reached — try again in an hour.",
     quotaFree: (limit: number, proLimit: number) =>
       `You've used all ${limit} free analyses this month. Upgrade to Pro for ${proLimit}/month.`,
     quotaPro: (limit: number) =>

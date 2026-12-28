@@ -1,7 +1,7 @@
 # Persona spec
 
 The plan for all 30 synthetic CVs. Each row becomes one file
-`cv-XX.md`. Only cv-01 to cv-03 are written so far, for review.
+`cv-XX.md`. All 30 synthetic CVs are present.
 
 ## Design goals
 

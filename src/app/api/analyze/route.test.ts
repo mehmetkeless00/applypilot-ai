@@ -1,3 +1,4 @@
+import { analysisRpc } from "@/lib/billing/usage-fixture";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
@@ -10,7 +11,7 @@ const {
   analyzeMock,
 } = vi.hoisted(() => ({
   getUserMock: vi.fn(),
-  countChain: { count: 0 },
+  countChain: { count: 0, failed: false },
   profileChain: { plan: "free" },
   versionChain: { version: null as Record<string, unknown> | null },
   insertSingleMock: vi.fn(),
@@ -20,33 +21,9 @@ const {
 
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
+    rpc: (...args: Parameters<typeof rpc>) => rpc(...args),
     auth: { getUser: getUserMock },
     from: (table: string) => {
-      if (table === "profiles") {
-        return {
-          select: () => ({
-            eq: () => ({
-              single: async () => ({
-                data: { plan: profileChain.plan },
-                error: null,
-              }),
-            }),
-          }),
-        };
-      }
-      if (table === "usage_events") {
-        return {
-          select: () => ({
-            eq: () => ({
-              gte: async () => ({ count: countChain.count }),
-            }),
-          }),
-          insert: (payload: Record<string, unknown>) => {
-            insertPayloads.push(payload);
-            return { error: null };
-          },
-        };
-      }
       if (table === "resume_versions") {
         return {
           select: () => ({
@@ -63,20 +40,7 @@ vi.mock("@/lib/supabase/server", () => ({
           }),
         };
       }
-      return {
-        select: (cols: string, opts?: { count?: string }) => {
-          if (opts?.count) {
-            return { gte: async () => ({ count: countChain.count }) };
-          }
-          return {};
-        },
-        insert: (payload: Record<string, unknown>) => {
-          insertPayloads.push(payload);
-          return {
-            select: () => ({ single: insertSingleMock }),
-          };
-        },
-      };
+      throw new Error("Unexpected table " + table);
     },
     storage: {
       from: () => ({
@@ -129,9 +93,12 @@ const analysisResult = {
   usage: { promptTokens: 0, outputTokens: 0, thoughtsTokens: 0, totalTokens: 0 },
 };
 
+let rpc: ReturnType<typeof analysisRpc>;
 beforeEach(() => {
+  rpc = analysisRpc(() => ({ ...countChain, plan: profileChain.plan }), insertPayloads, insertSingleMock, []);
   getUserMock.mockResolvedValue({ data: { user } });
   countChain.count = 0;
+  countChain.failed = false;
   profileChain.plan = "free";
   versionChain.version = null;
   insertPayloads.length = 0;
@@ -307,4 +274,50 @@ describe("POST /api/analyze", () => {
     const res = await POST(makeRequest(validBody));
     expect(res.status).toBe(500);
   });
+});
+
+describe("quota safety", () => {
+  it("allows only one concurrent request into the final free slot", async () => {
+    countChain.count = 2;
+    const responses = await Promise.all([POST(makeRequest(validBody)), POST(makeRequest(validBody))]);
+    expect(responses.map(r => r.status).sort()).toEqual([200, 402]);
+    expect(analyzeMock).toHaveBeenCalledOnce();
+  });
+
+  it("blocks paid work when the quota store is unavailable", async () => {
+    countChain.failed = true;
+    const response = await POST(makeRequest(validBody));
+    expect(response.status).toBe(503);
+    expect(analyzeMock).not.toHaveBeenCalled();
+  });
+
+  it("replays a completed key without a second model call", async () => {
+    const run = () => {
+      const request = makeRequest(validBody);
+      request.headers.set("Idempotency-Key", "retry-1");
+      return POST(request);
+    };
+    expect(await (await run()).json()).toEqual({ id: "analysis-1" });
+    expect(await (await run()).json()).toEqual({ id: "analysis-1" });
+    expect(analyzeMock).toHaveBeenCalledOnce();
+  });
+});
+
+it("releases a refused analysis so a retry can use the last free slot", async () => {
+  countChain.count = 2;
+  analyzeMock.mockRejectedValueOnce(new AnalysisRefusedError());
+  expect((await POST(makeRequest(validBody))).status).toBe(422);
+  expect((await POST(makeRequest(validBody))).status).toBe(200);
+  expect(insertPayloads).toHaveLength(1);
+});
+
+it("rejects duplicate requests while an analysis is pending", async () => {
+  const run = () => {
+    const request = makeRequest(validBody);
+    request.headers.set("Idempotency-Key", "parallel");
+    return POST(request);
+  };
+  const responses = await Promise.all([run(), run()]);
+  expect(responses.map(r => r.status).sort()).toEqual([200, 409]);
+  expect(analyzeMock).toHaveBeenCalledOnce();
 });

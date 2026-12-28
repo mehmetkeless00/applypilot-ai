@@ -16,9 +16,10 @@ export async function HeaderUsage() {
 
   const [{ data: profile }, count] = await Promise.all([
     supabase.from("profiles").select("plan").eq("id", user.id).single(),
-    countUsageSince(supabase, "analysis", monthStartUtc()),
+    countUsageSince(supabase, "analysis", monthStartUtc()).catch(() => null),
   ]);
 
+  if (!profile || count === null) return null;
   const plan = normalizePlan(profile?.plan);
   const limit = PLANS[plan].analysesPerMonth;
   const used = Math.min(count, limit);

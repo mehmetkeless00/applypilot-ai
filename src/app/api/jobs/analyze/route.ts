@@ -89,7 +89,7 @@ export async function POST(request: Request) {
       resumeVersionId,
       outputLanguage,
       locale,
-    });
+    }, request.headers.get("Idempotency-Key"), { ...parsed.data, outputLanguage });
     return NextResponse.json({ id });
   } catch (err) {
     return analysisErrorResponse(err, locale);
