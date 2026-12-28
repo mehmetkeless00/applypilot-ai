@@ -129,7 +129,7 @@ Sampling limitations:
 - **Pooled sets.** The sample pools production (81 pairs, mostly thin
   listings) and full-text (19 pairs); per-set results inside the sample
   are small.
-- **Collection over several days.** Gemini responses are collected over
+- **Collection over several days.** Gemini responses were collected over
   several days with the same model name; a silent model update by Google
   during that period would not be visible.
 
