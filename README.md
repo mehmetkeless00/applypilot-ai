@@ -73,7 +73,7 @@ Result on the same 100 pairs (95% CV-level bootstrap intervals):
 
 The two are level on the yes/no match decision; Gemini ranks pairs better, most clearly among plausible matches. Both over-match on hard negatives. Every method decision, including what went wrong and what changed, is recorded in [`docs/experiment-log.md`](docs/experiment-log.md).
 
-**Not on `main`:** newer matching versions (V2 and V2.1) exist only as an offline experiment in [pull request #1](https://github.com/mehmetkeless00/applypilot-ai/pull/1). Job search uses the heuristic from the table above.
+**Experiment only:** newer matching versions (V2 and V2.1, [pull request #1](https://github.com/mehmetkeless00/applypilot-ai/pull/1)) are evaluated offline and not used by the app. Job search uses the heuristic from the table above.
 
 ## Setup
 
